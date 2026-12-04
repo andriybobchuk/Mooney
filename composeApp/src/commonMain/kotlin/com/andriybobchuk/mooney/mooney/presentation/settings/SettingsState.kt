@@ -42,6 +42,10 @@ data class SettingsState(
     val devForcePremium: Boolean = false,
     /** Dev opt-in: when true, the Transactions screen shows the multi-widget pager again. */
     val widgetPagerEnabled: Boolean = false,
+    /** Dev opt-in: when true, the two OCR scan FABs on the Transactions
+     *  screen are visible. Off by default — the flows are stable but
+     *  being hidden from most users until the UX pattern lands. */
+    val ocrScanFabsEnabled: Boolean = false,
     /**
      * Dev kill-switch for all ads. Overrides every other gate in
      * [com.andriybobchuk.mooney.core.ads.AdEligibilityUseCase] so the dev can

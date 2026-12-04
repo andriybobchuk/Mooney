@@ -832,4 +832,7 @@
     <string name="spending_goal_hint">我们会在图表上绘制一条横线，让你看到支出是否低于目标。</string>
     <string name="flex_monthly_history">月度历史</string>
     <string name="flex_history_empty">月末后，你的净资产将显示在这里。</string>
+    <string name="category_tx_count_one">%1$d 笔交易</string>
+    <string name="category_tx_count_other">%1$d 笔交易</string>
+    <string name="category_avg_suffix">平均</string>
 </resources>

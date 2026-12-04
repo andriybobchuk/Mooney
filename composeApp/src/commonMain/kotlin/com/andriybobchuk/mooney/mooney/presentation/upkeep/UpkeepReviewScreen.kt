@@ -276,7 +276,7 @@ private fun PagerContent(
                 Spacer(modifier = Modifier.height(24.dp))
                 CategoryChipGrid(
                     categories = state.frequentCategories,
-                    currentCategoryId = transaction.subcategory.id,
+                    currentCategory = transaction.subcategory,
                     onPick = onPickCategory
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -425,19 +425,31 @@ private fun DateStepperButton(
 @Composable
 private fun CategoryChipGrid(
     categories: List<Category>,
-    currentCategoryId: String,
+    currentCategory: Category,
     onPick: (Category) -> Unit
 ) {
-    // 2-column grid rendered as a Column of Rows — no need to pull in
-    // LazyVerticalGrid for 8 items that always fit above the fold. Chip
-    // count bumped from 6 to 8 (4 rows) so a wider spread of recent
-    // categories is one tap away before the user has to drill into
-    // "More categories…".
-    val rows = categories.chunked(2)
+    // The transaction's current subcategory IS the AI/automation's guess.
+    // Promote it to a full-width row at the top of the grid so a confirmed
+    // guess is one tap away — the user can accept it without hunting for
+    // the matching chip among the "frequent 8". If the current category
+    // also happens to be in the frequent list, we drop the duplicate from
+    // the regular grid underneath.
+    val remainingCategories = categories.filter { it.id != currentCategory.id }
+    val rows = remainingCategories.chunked(2)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
+        // Pinned top row — full width, pre-selected styling (primaryContainer
+        // background). The guess is ALWAYS shown even if it isn't in the
+        // frequent-8 list, so a correct guess never requires drilling into
+        // "More categories…".
+        CategoryChip(
+            category = currentCategory,
+            isSelected = true,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onPick(currentCategory) }
+        )
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -446,13 +458,11 @@ private fun CategoryChipGrid(
                 row.forEach { cat ->
                     CategoryChip(
                         category = cat,
-                        isSelected = cat.id == currentCategoryId,
+                        isSelected = false,
                         modifier = Modifier.weight(1f),
                         onClick = { onPick(cat) }
                     )
                 }
-                // Fill the trailing empty slot in an odd-count row so the
-                // last chip doesn't stretch across the full width.
                 if (row.size == 1) {
                     Box(modifier = Modifier.weight(1f))
                 }

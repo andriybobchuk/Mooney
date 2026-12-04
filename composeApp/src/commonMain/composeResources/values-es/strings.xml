@@ -832,4 +832,7 @@
     <string name="spending_goal_hint">Dibujaremos una guía horizontal en el gráfico para que veas si tu gasto se mantiene por debajo.</string>
     <string name="flex_monthly_history">Historial mensual</string>
     <string name="flex_history_empty">Tu patrimonio al cierre del mes aparecerá aquí cuando termine el mes.</string>
+    <string name="category_tx_count_one">%1$d transacción</string>
+    <string name="category_tx_count_other">%1$d transacciones</string>
+    <string name="category_avg_suffix">promedio</string>
 </resources>

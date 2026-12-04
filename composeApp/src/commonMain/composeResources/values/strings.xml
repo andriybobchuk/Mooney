@@ -920,5 +920,8 @@
     <string name="spending_goal_hint">We\'ll draw a flat guideline on the chart so you can see if your cumulative spending stays under this amount.</string>
     <string name="flex_monthly_history">Monthly history</string>
     <string name="flex_history_empty">Your month-end net worth will appear here once a month ends.</string>
+    <string name="category_tx_count_one">%1$d transaction</string>
+    <string name="category_tx_count_other">%1$d transactions</string>
+    <string name="category_avg_suffix">avg</string>
 
 </resources>

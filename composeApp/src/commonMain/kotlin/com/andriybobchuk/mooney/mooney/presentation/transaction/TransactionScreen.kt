@@ -188,6 +188,13 @@ fun TransactionsScreen(
     // Tap on the "N auto-added to review" banner → opens UpkeepReviewScreen.
     onNavigateToUpkeep: () -> Unit = {},
 ) {
+    // Earlier commit on this branch replaced the Compose Transactions
+    // content with a SwiftUI version — reverted here per user direction:
+    // keep every screen as Compose, migrate ONLY the chrome (bottom tab
+    // bar + top bars) to SwiftUI islands with `.glassEffect()`. The
+    // Transactions SwiftUI view still exists on this branch so we can
+    // use it later as a fully-native screen reference, but the Compose
+    // implementation below is the live path again.
     val state by viewModel.state.collectAsStateWithLifecycle()
     val transactions = state.transactions
     val total = state.total
@@ -205,6 +212,13 @@ fun TransactionsScreen(
     // the "Eats" pill never leaks into a real user's quick-actions row.
     val displayEatsEnabled by transactionsDataStore.data
         .map { it[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.DISPLAY_EATS_ENABLED] ?: false }
+        .collectAsStateWithLifecycle(initialValue = false)
+
+    // Dev gate for the two scan FABs ("Scan bank history" + "Scan
+    // notifications"). Off in prod — flows are hidden until the UX
+    // pattern lands. Developer Options toggle flips it on.
+    val ocrScanFabsEnabled by transactionsDataStore.data
+        .map { it[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.OCR_SCAN_FABS_ENABLED] ?: false }
         .collectAsStateWithLifecycle(initialValue = false)
 
     // Cold-start shimmer can vanish in well under a frame if the cache emits
@@ -256,7 +270,13 @@ fun TransactionsScreen(
     // can't paint the empty-state CTA while the shimmer is still required.
     val isEmptyState = !hasTransactions && !hasPendingTransactions && !showShimmer
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // Top bar is fully scroll-away per user feedback — no elements stay
+    // pinned when the transaction list scrolls. `enterAlwaysScrollBehavior`
+    // lets the bar fully collapse off and reappear on reverse scroll;
+    // `exitUntilCollapsedScrollBehavior` (previous) kept the actions row
+    // pinned in a collapsed state, which contradicted the "nothing locked"
+    // intent.
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         containerColor = Color.Transparent,
         modifier = Modifier.background(Color.Transparent),
@@ -332,6 +352,7 @@ fun TransactionsScreen(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (ocrScanFabsEnabled) {
                     androidx.compose.material3.SmallFloatingActionButton(
                         onClick = onScanBankHistory,
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -366,6 +387,7 @@ fun TransactionsScreen(
                             modifier = Modifier.size(22.dp)
                         )
                     }
+                    } // end if (ocrScanFabsEnabled)
                     FloatingActionButton(
                         onClick = {
                             // Clear edit context — without this a stale transactionToEdit
@@ -399,28 +421,6 @@ fun TransactionsScreen(
                         .padding(paddingValues)
                         .fillMaxSize()
                 ) {
-                    // Quick-action chips: Recurring, Exchange, Goals,
-                    // Categories. Date stepper is back in the toolbar so the
-                    // chip row is the only thing between toolbar and calendar.
-                    if (!showShimmer) {
-                        QuickActionChipsRow(
-                            onRecurringClick = onNavigateToRecurring,
-                            onGoalsClick = onNavigateToGoals,
-                            onCategoriesClick = onNavigateToTransactionCategories,
-                            eatsEnabled = displayEatsEnabled,
-                            onEatsClick = onNavigateToAndrewEats
-                        )
-                    }
-
-                    // Upkeep banner — only when there are auto-added txs
-                    // pending review. Hides itself when count hits zero so
-                    // "clean inbox" state has zero chrome.
-                    if (!showShimmer && state.autoAddedPendingCount > 0) {
-                        UpkeepBanner(
-                            count = state.autoAddedPendingCount,
-                            onClick = onNavigateToUpkeep
-                        )
-                    }
                     if (showShimmer) {
                         TransactionsScreenShimmer(modifier = Modifier.fillMaxSize())
                     } else
@@ -453,6 +453,22 @@ fun TransactionsScreen(
                             onAcceptPending = viewModel::acceptPendingTransaction,
                             onSkipPending = viewModel::skipPendingTransaction,
                             showAllWidgets = widgetPagerEnabled,
+                            // Upkeep banner is now the LazyColumn's first
+                            // item (via listHeader) so it scrolls away
+                            // with the list — previously it was pinned
+                            // above the list in the outer Column, which
+                            // meant any scroll gesture left it hanging.
+                            // Banner lives inside the LazyColumn so it
+                            // scrolls away with the list — previously it was
+                            // pinned above the list in the outer Column.
+                            listHeader = if (state.autoAddedPendingCount > 0) {
+                                {
+                                    UpkeepBanner(
+                                        count = state.autoAddedPendingCount,
+                                        onClick = onNavigateToUpkeep
+                                    )
+                                }
+                            } else null,
                         )
             }
             }
@@ -725,6 +741,11 @@ fun TransactionsScreenContent(
     onAcceptPending: (PendingTransactionEntity) -> Unit = {},
     onSkipPending: (Int) -> Unit = {},
     showAllWidgets: Boolean = false,
+    /** Optional banner (or any header composable) that renders as the
+     *  FIRST item in the LazyColumn — i.e. scrolls away with the content
+     *  instead of staying pinned above the list. Used for the "N auto-
+     *  added to review" banner so it respects the scroll gesture. */
+    listHeader: (@Composable () -> Unit)? = null,
 ) {
     // Group and sort transactions by date (descending), then by ID (most recent first)
     val grouped by remember(transactions) {
@@ -812,6 +833,12 @@ fun TransactionsScreenContent(
         state = lazyListState,
         userScrollEnabled = !isEmpty
     ) {
+        // Optional pre-list header (e.g. the Upkeep "N auto-added to
+        // review" banner) — rendered as an item so it scrolls away with
+        // the list instead of staying pinned at the top.
+        if (listHeader != null) {
+            item { listHeader() }
+        }
         if (sortedGroups.isNotEmpty() || pendingTransactions.isNotEmpty()) {
             // Normal: show calendar + transactions
             item {

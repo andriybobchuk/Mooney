@@ -615,6 +615,8 @@ fun NavigationHost() {
                     onBackClick = { if (navController.previousBackStackEntry != null) navController.navigateUp() },
                     onNavigateToTransactionCategories = { navController.navigate(Route.Categories) },
                     onNavigateToAssetCategories = { navController.navigate(Route.Categories) },
+                    onNavigateToRecurring = { navController.navigate(Route.RecurringTransactions) },
+                    onNavigateToGoals = { navController.navigate(Route.Goals) },
                     onReplayOnboarding = {
                         // Pop everything down to the onboarding destination so
                         // finishing it lands you back on the main graph fresh.

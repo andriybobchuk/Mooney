@@ -35,27 +35,30 @@ class CalculateSubcategoriesUseCase(
             exchangeRates.convert(it.amount, it.account.currency, baseCurrency)
         }
         
-        // Group by subcategories
-        val subcategorySums = categoryTransactions
+        // Group by subcategories — keep the raw tx lists so we can read
+        // both the sum AND the count without a second pass.
+        val subcategoryGroups = categoryTransactions
             .filter { it.subcategory.isSubCategory() && it.subcategory.parent == parentCategory }
             .groupBy { it.subcategory }
-            .mapValues { (_, transactions) ->
-                transactions.sumOf { 
-                    exchangeRates.convert(it.amount, it.account.currency, baseCurrency)
-                }
-            }
-        
+        val subcategorySums = subcategoryGroups.mapValues { (_, txs) ->
+            txs.sumOf { exchangeRates.convert(it.amount, it.account.currency, baseCurrency) }
+        }
+        val subcategoryCounts = subcategoryGroups.mapValues { (_, txs) -> txs.size }
+
         // Add the parent category itself if there are transactions directly assigned to it
-        val parentCategorySum = categoryTransactions
-            .filter { it.subcategory == parentCategory }
-            .sumOf { 
-                exchangeRates.convert(it.amount, it.account.currency, baseCurrency)
-            }
-        
+        val parentDirectTxs = categoryTransactions.filter { it.subcategory == parentCategory }
+        val parentCategorySum = parentDirectTxs.sumOf {
+            exchangeRates.convert(it.amount, it.account.currency, baseCurrency)
+        }
+        val parentCategoryCount = parentDirectTxs.size
+
         val allSums = mutableMapOf<Category, Double>()
         allSums.putAll(subcategorySums)
+        val allCounts = mutableMapOf<Category, Int>()
+        allCounts.putAll(subcategoryCounts)
         if (parentCategorySum > 0) {
             allSums[parentCategory] = parentCategorySum
+            allCounts[parentCategory] = parentCategoryCount
         }
         
         // Calculate previous month data for trends
@@ -107,7 +110,8 @@ class CalculateSubcategoriesUseCase(
                     amount = amount,
                     formatted = formatAmount(amount, baseCurrency),
                     percentOfRevenue = calculatePercentage(amount, categoryTotal),
-                    trendPercentage = trendPercentage
+                    trendPercentage = trendPercentage,
+                    transactionCount = allCounts[category] ?: 0
                 )
             }
     }

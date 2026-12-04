@@ -832,4 +832,7 @@
     <string name="spending_goal_hint">سنرسم خطًا أفقيًا على الرسم البياني لترى إذا كان إنفاقك يبقى تحت هذا المبلغ.</string>
     <string name="flex_monthly_history">السجل الشهري</string>
     <string name="flex_history_empty">ستظهر هنا قيمتك الصافية في نهاية كل شهر عند انتهائه.</string>
+    <string name="category_tx_count_one">%1$d معاملة</string>
+    <string name="category_tx_count_other">%1$d معاملات</string>
+    <string name="category_avg_suffix">متوسط</string>
 </resources>

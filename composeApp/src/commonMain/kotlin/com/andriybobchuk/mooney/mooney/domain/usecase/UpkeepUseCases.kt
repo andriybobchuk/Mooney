@@ -57,25 +57,34 @@ class GetAutoAddedCountFlowUseCase(
  * - Flips [TransactionEntity.addedByAutomation] to false (tag disappears,
  *   tx leaves the queue).
  * - If the picked category differs from the current one, swap it.
+ * - For a placeholder stored without an amount ([Transaction.isAmountMissing])
+ *   the user must supply [newAmount]; the write goes through
+ *   [AddTransactionUseCase] so the account balance moves by the new amount
+ *   (and by the difference if a category of another type was picked).
  * - If the tx has a non-blank description (= merchant from Wallet), upsert
  *   the merchant → category mapping so future auto-adds for the same
  *   merchant land in the right place by default.
  */
 class ReviewAutoAddedUseCase(
-    private val repository: CoreRepository,
+    private val addTransactionUseCase: AddTransactionUseCase,
     private val merchantHistoryDao: MerchantCategoryHistoryDao,
     private val getCategoriesUseCase: GetCategoriesUseCase
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
-        newCategoryId: String
+        newCategoryId: String,
+        newAmount: Double? = null
     ) {
+        require(!transaction.isAmountMissing || (newAmount != null && newAmount > 0.0)) {
+            "A placeholder without an amount needs one before it can be reviewed"
+        }
         val newCategory = getCategoriesUseCase(newCategoryId) ?: transaction.subcategory
         val updated = transaction.copy(
             subcategory = newCategory,
+            amount = newAmount ?: transaction.amount,
             addedByAutomation = false
         )
-        repository.upsertTransaction(updated)
+        addTransactionUseCase(updated)
 
         normalizeMerchantKey(transaction.description)?.let { key ->
             merchantHistoryDao.upsert(

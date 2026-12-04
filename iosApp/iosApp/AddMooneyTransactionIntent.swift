@@ -97,42 +97,32 @@ struct AddMooneyTransactionIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        // Zero-amount path. The iOS Wallet "card tap" trigger fires at NFC
-        // handshake time (t≈0), BEFORE the terminal has sent back the final
-        // amount. For PIN'd / network-authorized contactless txs the amount
-        // may not populate for 1-5 seconds — the trigger wins the race and
-        // Mooney gets Amount=0 for what was in fact a real purchase. That
-        // was the "30-40% intermittent failure" users were seeing.
-        //
-        // Two sub-cases, distinguished by whether Merchant was wired:
-        //   (a) Merchant present → real purchase racing settlement. Fire a
-        //       push notification "Amount needed for [Merchant]" so the user
-        //       can log it manually. ZERO data loss — the user still knows
-        //       a tx happened. Return success so Shortcuts doesn't ALSO
-        //       stack its red failure banner on top.
-        //   (b) Merchant empty → trigger fired on a non-payment event
-        //       (loyalty card tap, boarding pass, pre-auth with no merchant
-        //       context). Silent skip is correct here.
-        //
-        // Best permanent cure is on the Shortcut side: insert a "Wait 3s"
-        // action before Add Transaction. We tell users this in the
-        // Automation onboarding screen. This Mooney-side logic is the
-        // safety net for users who skip that step.
-        guard amount > 0 else {
-            let merchantHint = descriptionText?.trimmingCharacters(in: .whitespaces) ?? ""
-            if !merchantHint.isEmpty {
-                postAmountNeededNotification(merchant: merchantHint)
-                return .result(dialog: "Payment at \(merchantHint) — Apple Wallet didn't report the amount in time. Tap the Mooney notification to add it manually.")
-            }
-            return .result(dialog: "No amount or merchant in this Wallet event — nothing to log.")
-        }
-
         let handler = TransactionIntentHandlerKt.resolveTransactionIntentHandler()
 
-        let isoDate: String? = date.map { pickedDate in
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withFullDate]
-            return formatter.string(from: pickedDate)
+        // Zero-amount path. The Wallet "card tap" trigger fires at NFC
+        // handshake time, BEFORE the bank has confirmed the final amount.
+        // With a slow connection the amount lags by seconds; with the phone
+        // offline (or the bank confirming 20-50 minutes later) it never
+        // arrives at all, and Wallet does not fire the automation again when
+        // it does. Dropping the event here therefore loses the payment for
+        // good. Instead we store a zero-amount placeholder flagged auto-added
+        // so it sits in the Upkeep review queue, where the user types the
+        // amount from their bank app. The notification is only a nudge; the
+        // row is the record.
+        guard amount > 0 else {
+            let merchantHint = descriptionText?.trimmingCharacters(in: .whitespaces) ?? ""
+            let placeholder = try await handler.addMissingAmountTransaction(
+                merchant: merchantHint.isEmpty ? nil : merchantHint,
+                accountTitle: accountTitle,
+                isoDate: isoDateString()
+            )
+            let label = merchantHint.isEmpty ? "a card payment" : merchantHint
+            let subject = merchantHint.isEmpty ? "Card payment" : "Payment at \(merchantHint)"
+            postAmountNeededNotification(label: label, placeholderSaved: placeholder.isSuccess)
+            if placeholder.isSuccess {
+                return .result(dialog: "\(subject) — Apple Wallet didn't report the amount. Open Mooney → Review to add it.")
+            }
+            return .result(dialog: "\(subject) — Apple Wallet didn't report the amount and Mooney couldn't save a placeholder: \(placeholder.message)")
         }
 
         let result = try await handler.addTransaction(
@@ -141,7 +131,7 @@ struct AddMooneyTransactionIntent: AppIntent {
             categoryId: categoryId,
             accountTitle: accountTitle,
             description: descriptionText,
-            isoDate: isoDate
+            isoDate: isoDateString()
         )
 
         if result.isSuccess {
@@ -152,16 +142,26 @@ struct AddMooneyTransactionIntent: AppIntent {
         }
     }
 
-    /// Local push for the race-condition case: Wallet fired the trigger
-    /// with Amount=0 but a real Merchant is present (shop payment that
-    /// settled too slow for the trigger). Non-silent sound because this
-    /// is action-required, not a passive confirmation.
-    private func postAmountNeededNotification(merchant: String) {
+    private func isoDateString() -> String? {
+        date.map { pickedDate in
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withFullDate]
+            return formatter.string(from: pickedDate)
+        }
+    }
+
+    /// Local push for the missing-amount case: Wallet fired the trigger
+    /// without an amount. The placeholder row already exists in the Review
+    /// queue; this just tells the user to go fill it in. Non-silent sound
+    /// because this is action-required, not a passive confirmation.
+    private func postAmountNeededNotification(label: String, placeholderSaved: Bool) {
         let content = UNMutableNotificationContent()
         content.title = "Mooney — amount needed"
-        content.body = "Apple Wallet didn't send the amount for your \(merchant) payment in time. Open Mooney to add it."
+        content.body = placeholderSaved
+            ? "Apple Wallet didn't send the amount for \(label). Open Mooney → Review to add it."
+            : "Apple Wallet didn't send the amount for \(label) and Mooney couldn't save it. Add it manually."
         content.sound = .default
-        content.userInfo = ["pendingMerchant": merchant]
+        content.userInfo = ["pendingMerchant": label]
         let request = UNNotificationRequest(
             identifier: "mooney.amountneeded.\(UUID().uuidString)",
             content: content,

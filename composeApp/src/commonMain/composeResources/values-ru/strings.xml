@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">Всё проверено</string>
     <string name="upkeep_all_caught_up_body">Все авто-транзакции обработаны.</string>
     <string name="upkeep_done_button">Готово</string>
+    <string name="upkeep_amount_missing">Нет суммы</string>
+    <string name="upkeep_amount_field_label">Сумма</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet не передал сумму. Введите её из приложения банка.</string>
+    <string name="upkeep_amount_required_error">Сначала введите сумму</string>
 
     <!-- Поделиться -->
     <string name="share_my_net_worth">Мой чистый капитал:</string>

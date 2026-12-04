@@ -1416,15 +1416,25 @@ fun TransactionItem(transaction: Transaction, accounts: List<UiAccount?>) {
             horizontalAlignment = Alignment.End,
             modifier = Modifier.padding(start = 12.dp)
         ) {
-            Text(
-                "${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 14.5.sp),
-                color = when (transaction.subcategory.type) {
-                    CategoryType.INCOME -> MaterialTheme.appColors.incomeColor
-                    CategoryType.EXPENSE -> MaterialTheme.appColors.expenseColor
-                    CategoryType.TRANSFER -> MaterialTheme.colorScheme.onSurface // White in dark mode, black in light mode
-                }
-            )
+            // Placeholder stored by the Wallet automation without an amount —
+            // say so instead of printing a misleading "0.00".
+            if (transaction.isAmountMissing) {
+                Text(
+                    stringResource(Res.string.upkeep_amount_missing),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 14.5.sp),
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Text(
+                    "${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 14.5.sp),
+                    color = when (transaction.subcategory.type) {
+                        CategoryType.INCOME -> MaterialTheme.appColors.incomeColor
+                        CategoryType.EXPENSE -> MaterialTheme.appColors.expenseColor
+                        CategoryType.TRANSFER -> MaterialTheme.colorScheme.onSurface // White in dark mode, black in light mode
+                    }
+                )
+            }
             // Cross-currency transfer: show "→ X DST" under the source amount so
             // both legs are visible at a glance.
             if (transaction.subcategory.type == CategoryType.TRANSFER && transaction.destinationAmount != null) {

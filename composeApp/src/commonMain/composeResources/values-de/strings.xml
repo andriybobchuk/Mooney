@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">Alles erledigt</string>
     <string name="upkeep_all_caught_up_body">Alle automatischen Transaktionen wurden geprüft.</string>
     <string name="upkeep_done_button">Fertig</string>
+    <string name="upkeep_amount_missing">Betrag fehlt</string>
+    <string name="upkeep_amount_field_label">Betrag</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet hat den Betrag nicht gesendet. Trage ihn aus deiner Bank-App ein.</string>
+    <string name="upkeep_amount_required_error">Gib zuerst den Betrag ein</string>
 
     <!-- Teilen -->
     <string name="share_my_net_worth">Mein Nettovermögen:</string>

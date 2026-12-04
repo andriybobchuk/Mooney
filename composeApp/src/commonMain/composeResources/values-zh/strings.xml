@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">全部完成</string>
     <string name="upkeep_all_caught_up_body">所有自动添加的交易已复核。</string>
     <string name="upkeep_done_button">完成</string>
+    <string name="upkeep_amount_missing">缺少金额</string>
+    <string name="upkeep_amount_field_label">金额</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet 未发送金额。请从银行应用中输入。</string>
+    <string name="upkeep_amount_required_error">请先输入金额</string>
 
     <!-- 分享 -->
     <string name="share_my_net_worth">我的净资产：</string>

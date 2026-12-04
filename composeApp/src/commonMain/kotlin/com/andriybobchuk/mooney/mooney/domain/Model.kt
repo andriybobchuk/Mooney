@@ -65,7 +65,16 @@ data class Transaction(
      * reviews it (confirms current category or picks a different one).
      */
     val addedByAutomation: Boolean = false
-)
+) {
+    /**
+     * True for a placeholder row the Wallet automation stored when Apple
+     * Wallet reported the card tap without an amount (phone offline or the
+     * bank confirmed late). Manually entered rows can never have a zero
+     * amount, so the pair (auto-added, zero) is unambiguous. The Upkeep
+     * review card asks for the amount before such a row can be confirmed.
+     */
+    val isAmountMissing: Boolean get() = addedByAutomation && amount == 0.0
+}
 
 data class Account(
     val id: Int,

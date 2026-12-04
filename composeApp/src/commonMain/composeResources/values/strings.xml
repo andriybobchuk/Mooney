@@ -558,6 +558,10 @@
     <string name="upkeep_all_caught_up_title">All caught up</string>
     <string name="upkeep_all_caught_up_body">Every auto-added transaction has been reviewed.</string>
     <string name="upkeep_done_button">Done</string>
+    <string name="upkeep_amount_missing">Amount missing</string>
+    <string name="upkeep_amount_field_label">Amount</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet didn't send the amount. Enter it from your bank app.</string>
+    <string name="upkeep_amount_required_error">Enter the amount first</string>
 
     <!-- Screenshot bulk-import — Phase 3 "second line of automation" -->
     <string name="screenshot_import_chip">Scan screenshots</string>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.andriybobchuk.mooney.core.presentation.designsystem.components.MeshGradientBackground
+import com.andriybobchuk.mooney.core.presentation.designsystem.components.MooneyAmountField
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +55,10 @@ import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 import kotlinx.datetime.LocalDate
 import mooney.composeapp.generated.resources.Res
 import mooney.composeapp.generated.resources.upkeep_all_caught_up_body
+import mooney.composeapp.generated.resources.upkeep_amount_field_label
+import mooney.composeapp.generated.resources.upkeep_amount_missing
+import mooney.composeapp.generated.resources.upkeep_amount_missing_hint
+import mooney.composeapp.generated.resources.upkeep_amount_required_error
 import mooney.composeapp.generated.resources.upkeep_all_caught_up_title
 import mooney.composeapp.generated.resources.upkeep_card_header
 import mooney.composeapp.generated.resources.upkeep_done_button
@@ -132,6 +137,9 @@ fun UpkeepReviewScreen(
                         },
                         onShiftDate = { deltaDays ->
                             viewModel.onAction(UpkeepReviewAction.ShiftCurrentCardDate(deltaDays))
+                        },
+                        onAmountDraftChanged = { id, text ->
+                            viewModel.onAction(UpkeepReviewAction.AmountDraftChanged(id, text))
                         }
                     )
                 }
@@ -231,7 +239,8 @@ private fun PagerContent(
     onPickCategory: (Category) -> Unit,
     onMoreClicked: () -> Unit,
     onSwipedToPage: (Int) -> Unit,
-    onShiftDate: (Int) -> Unit
+    onShiftDate: (Int) -> Unit,
+    onAmountDraftChanged: (Int, String) -> Unit
 ) {
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = state.currentIndex.coerceAtMost((state.queue.size - 1).coerceAtLeast(0))
@@ -271,6 +280,9 @@ private fun PagerContent(
             ) {
                 TransactionCard(
                     transaction = transaction,
+                    amountDraft = state.amountDrafts[transaction.id] ?: "",
+                    amountError = transaction.id in state.amountErrors,
+                    onAmountDraftChanged = { onAmountDraftChanged(transaction.id, it) },
                     onShiftDate = onShiftDate
                 )
                 Spacer(modifier = Modifier.height(24.dp))
@@ -296,6 +308,9 @@ private fun PagerContent(
 @Composable
 private fun TransactionCard(
     transaction: Transaction,
+    amountDraft: String,
+    amountError: Boolean,
+    onAmountDraftChanged: (String) -> Unit,
     onShiftDate: (Int) -> Unit
 ) {
     val isExpense = transaction.subcategory.type ==
@@ -331,11 +346,20 @@ private fun TransactionCard(
             Text(transaction.subcategory.resolveEmoji(), fontSize = 36.sp)
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "$sign${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
-            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-            color = amountColor
-        )
+        if (transaction.isAmountMissing) {
+            MissingAmountInput(
+                currencySymbol = transaction.account.currency.symbol,
+                draft = amountDraft,
+                isError = amountError,
+                onDraftChanged = onAmountDraftChanged
+            )
+        } else {
+            Text(
+                text = "$sign${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                color = amountColor
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = transaction.description?.takeIf { it.isNotBlank() }
@@ -358,6 +382,38 @@ private fun TransactionCard(
             onShiftDate = onShiftDate
         )
     }
+}
+
+/**
+ * Replaces the amount headline on a placeholder card that Wallet stored
+ * without an amount (phone offline / bank confirmed late). The user types
+ * the figure from their bank app; picking a category then commits the row
+ * with that amount. Confirming with the field empty or non-positive marks
+ * it as an error and keeps the card in the queue.
+ */
+@Composable
+private fun MissingAmountInput(
+    currencySymbol: String,
+    draft: String,
+    isError: Boolean,
+    onDraftChanged: (String) -> Unit
+) {
+    Text(
+        text = stringResource(Res.string.upkeep_amount_missing),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.error
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    MooneyAmountField(
+        value = draft,
+        onValueChange = onDraftChanged,
+        label = stringResource(Res.string.upkeep_amount_field_label),
+        currencySymbol = currencySymbol,
+        helperText = stringResource(Res.string.upkeep_amount_missing_hint),
+        errorText = stringResource(Res.string.upkeep_amount_required_error),
+        isError = isError,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 /**

@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">Todo al día</string>
     <string name="upkeep_all_caught_up_body">Todas las transacciones automáticas se han revisado.</string>
     <string name="upkeep_done_button">Hecho</string>
+    <string name="upkeep_amount_missing">Falta el importe</string>
+    <string name="upkeep_amount_field_label">Importe</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet no envió el importe. Introdúcelo desde la app de tu banco.</string>
+    <string name="upkeep_amount_required_error">Introduce primero el importe</string>
 
     <!-- Compartir -->
     <string name="share_my_net_worth">Mi patrimonio neto:</string>

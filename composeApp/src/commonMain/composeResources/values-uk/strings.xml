@@ -453,6 +453,10 @@
     <string name="upkeep_all_caught_up_title">Усе перевірено</string>
     <string name="upkeep_all_caught_up_body">Усі авто-транзакції оброблено.</string>
     <string name="upkeep_done_button">Готово</string>
+    <string name="upkeep_amount_missing">Немає суми</string>
+    <string name="upkeep_amount_field_label">Сума</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet не передав суму. Введіть її з застосунку банку.</string>
+    <string name="upkeep_amount_required_error">Спочатку введіть суму</string>
 
     <!-- Поділитися -->
     <string name="share_my_net_worth">Мій чистий капітал:</string>

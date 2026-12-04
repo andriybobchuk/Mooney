@@ -298,3 +298,20 @@ class FakeAssetCategoryDao : AssetCategoryDao {
 
     override suspend fun getCount(): Int = categories.value.size
 }
+
+class FakeMerchantCategoryHistoryDao : MerchantCategoryHistoryDao {
+    private val entries = MutableStateFlow<List<MerchantCategoryHistoryEntity>>(emptyList())
+
+    override suspend fun upsert(entry: MerchantCategoryHistoryEntity) {
+        entries.value = entries.value.filter { it.merchantKey != entry.merchantKey } + entry
+    }
+
+    override suspend fun getByMerchantKey(merchantKey: String): MerchantCategoryHistoryEntity? =
+        entries.value.find { it.merchantKey == merchantKey }
+
+    override fun getAll(): Flow<List<MerchantCategoryHistoryEntity>> = entries
+
+    override suspend fun delete(merchantKey: String) {
+        entries.value = entries.value.filter { it.merchantKey != merchantKey }
+    }
+}

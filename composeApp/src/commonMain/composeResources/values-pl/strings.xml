@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">Wszystko sprawdzone</string>
     <string name="upkeep_all_caught_up_body">Wszystkie auto-transakcje zostały przejrzane.</string>
     <string name="upkeep_done_button">Gotowe</string>
+    <string name="upkeep_amount_missing">Brak kwoty</string>
+    <string name="upkeep_amount_field_label">Kwota</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet nie przesłał kwoty. Wpisz ją z aplikacji banku.</string>
+    <string name="upkeep_amount_required_error">Najpierw wpisz kwotę</string>
 
     <!-- Udostępnij -->
     <string name="share_my_net_worth">Moja wartość netto:</string>

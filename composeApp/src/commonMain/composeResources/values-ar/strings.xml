@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">تمت المراجعة</string>
     <string name="upkeep_all_caught_up_body">تمت مراجعة جميع المعاملات التلقائية.</string>
     <string name="upkeep_done_button">تم</string>
+    <string name="upkeep_amount_missing">المبلغ مفقود</string>
+    <string name="upkeep_amount_field_label">المبلغ</string>
+    <string name="upkeep_amount_missing_hint">لم يرسل Apple Wallet المبلغ. أدخله من تطبيق البنك.</string>
+    <string name="upkeep_amount_required_error">أدخل المبلغ أولاً</string>
 
     <!-- مشاركة -->
     <string name="share_my_net_worth">صافي ثروتي:</string>

@@ -45,6 +45,11 @@ import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.ParseScreenshot
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.DedupScreenshotCandidatesUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.RunScreenshotImportUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.CommitScreenshotImportUseCase
+import com.andriybobchuk.mooney.mooney.presentation.monthimport.MonthImportViewModel
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.CommitMonthImportUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.CalculateMonthImportTotalsUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.BuildMonthImportPlanUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.ParseMonthImportFileUseCase
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.factoryOf
@@ -270,6 +275,13 @@ val sharedModule = module {
     // merchant names would pollute the learning dict).
     singleOf(::CommitScreenshotImportUseCase)
 
+    // One-month file import (Settings → Data). Pure parse + plan builder,
+    // commit goes through Add/DeleteTransactionUseCase so balances move.
+    singleOf(::ParseMonthImportFileUseCase)
+    singleOf(::BuildMonthImportPlanUseCase)
+    singleOf(::CalculateMonthImportTotalsUseCase)
+    singleOf(::CommitMonthImportUseCase)
+
     // Onboarding
     singleOf(::CompleteOnboardingUseCase)
 
@@ -409,4 +421,5 @@ val sharedModule = module {
     viewModelOf(::AssetCategoriesViewModel)
     viewModelOf(::UpkeepReviewViewModel)
     viewModelOf(::ScreenshotImportViewModel)
+    viewModelOf(::MonthImportViewModel)
 }

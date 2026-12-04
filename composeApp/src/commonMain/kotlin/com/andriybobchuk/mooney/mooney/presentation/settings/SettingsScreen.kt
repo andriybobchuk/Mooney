@@ -60,6 +60,8 @@ fun SettingsScreen(
      *  Categories and Goals entry points now live inside Settings. */
     onNavigateToRecurring: () -> Unit = {},
     onNavigateToGoals: () -> Unit = {},
+    /** Settings → Data → Import transactions for a month (preview-first). */
+    onNavigateToMonthImport: () -> Unit = {},
     // Settings is a top-level tab — when reached from the bottom nav, this
     // renders the persistent nav bar. Null means we're reached from a
     // detail screen (e.g. older flows) and should show a back button instead.
@@ -1262,6 +1264,16 @@ fun SettingsScreen(
                                 }
                             },
                             showLoading = state.isImporting
+                        )
+                        SettingsDivider()
+                        // One-month import with a mandatory preview: every row
+                        // is resolved and classified before anything is saved,
+                        // duplicates are highlighted, and rows outside the
+                        // file's month can never be inserted.
+                        SettingsRow(
+                            title = stringResource(Res.string.import_month),
+                            description = stringResource(Res.string.import_month_desc),
+                            onClick = onNavigateToMonthImport
                         )
                         // Marketing / screen-recording helper: fills the app
                         // with 15 months of realistic demo data. Only visible

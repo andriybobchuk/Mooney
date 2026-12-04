@@ -617,6 +617,7 @@ fun NavigationHost() {
                     onNavigateToAssetCategories = { navController.navigate(Route.Categories) },
                     onNavigateToRecurring = { navController.navigate(Route.RecurringTransactions) },
                     onNavigateToGoals = { navController.navigate(Route.Goals) },
+                    onNavigateToMonthImport = { navController.navigate(Route.MonthImport) },
                     onReplayOnboarding = {
                         // Pop everything down to the onboarding destination so
                         // finishing it lands you back on the main graph fresh.
@@ -638,6 +639,14 @@ fun NavigationHost() {
             composable<Route.UpkeepReview> {
                 val viewModel = koinViewModel<com.andriybobchuk.mooney.mooney.presentation.upkeep.UpkeepReviewViewModel>()
                 com.andriybobchuk.mooney.mooney.presentation.upkeep.UpkeepReviewScreen(
+                    viewModel = viewModel,
+                    onBackClick = { if (navController.previousBackStackEntry != null) navController.navigateUp() }
+                )
+            }
+
+            composable<Route.MonthImport> {
+                val viewModel = koinViewModel<com.andriybobchuk.mooney.mooney.presentation.monthimport.MonthImportViewModel>()
+                com.andriybobchuk.mooney.mooney.presentation.monthimport.MonthImportScreen(
                     viewModel = viewModel,
                     onBackClick = { if (navController.previousBackStackEntry != null) navController.navigateUp() }
                 )

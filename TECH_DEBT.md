@@ -28,6 +28,7 @@ Living document. Updated each tech debt resolution session. Read the actual code
 - [x] **Domain imports presentation** — Moved `TopCategorySummary` to domain. Moved `formatWithCommas` to domain `Formatting.kt`. Fixed 3 use cases (AnalyticsUseCases, CalculateSubcategoriesUseCase, ConvertAccountsToUiUseCase still returns UiAccount — Phase 2).
 - [x] **Direct repository access** — AccountViewModel now routes through `AddAccountUseCase`. Removed unused `repository` dependency. Also removed unused `repository` from ExchangeViewModel.
 - [x] **Test data in production** — All calculators now receive exchange rates via `CurrencyManagerUseCase`. Removed `Random.nextDouble()` fake historical data from ExchangeViewModel.
+- [ ] **Balance adjusted before the row is stored** — `AddTransactionUseCase` (and `TransferHandler`) upsert the account balance first and the transaction last. If the transaction upsert throws, the balance has moved with no row to explain it. Surfaced by the month-import failed-commit test. Fix: store the transaction first, or wrap both writes in one Room transaction.
 
 ---
 

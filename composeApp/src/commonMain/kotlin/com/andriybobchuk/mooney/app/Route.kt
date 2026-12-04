@@ -85,6 +85,12 @@ sealed interface Route {
     @Serializable
     data object ScreenshotImportBankHistory : Route
 
+    /** Settings → Data → Import transactions for a month: pick a one-month
+     *  JSON file, review every row (duplicates highlighted, invalid rows
+     *  excluded), then insert on confirm. */
+    @Serializable
+    data object MonthImport : Route
+
     /**
      * Full-screen WebView hosting the AndrewEats web app. Only reachable via
      * the "Eats" pill in Transactions quick-actions, which itself is only

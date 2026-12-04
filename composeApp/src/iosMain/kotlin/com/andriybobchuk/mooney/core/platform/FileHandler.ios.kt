@@ -11,6 +11,14 @@ import kotlin.coroutines.resume
 
 @OptIn(ExperimentalForeignApi::class)
 actual class FileHandler {
+
+    /**
+     * UIKit holds `UIDocumentPickerViewController.delegate` weakly, so without
+     * this strong reference Kotlin/Native frees the delegate as soon as the
+     * picker is presented and neither the pick nor the cancel callback ever
+     * fires, leaving the caller suspended forever.
+     */
+    private var activePickerDelegate: DocumentPickerDelegate? = null
     
     actual suspend fun saveTextFile(content: String, fileName: String): Result<Unit> = 
         suspendCancellableCoroutine { continuation ->
@@ -91,6 +99,7 @@ actual class FileHandler {
             )
             
             val delegate = DocumentPickerDelegate { urls ->
+                activePickerDelegate = null
                 if (urls.isEmpty()) {
                     continuation.resume(Result.failure(FileError.NoFileSelected))
                     return@DocumentPickerDelegate
@@ -115,10 +124,16 @@ actual class FileHandler {
                 }
             }
             
+            activePickerDelegate = delegate
             documentPicker.delegate = delegate
             
             val rootViewController = UIApplication.sharedApplication.keyWindow?.rootViewController
-            rootViewController?.presentViewController(
+            if (rootViewController == null) {
+                activePickerDelegate = null
+                continuation.resume(Result.failure(FileError.ReadFailed("No active window")))
+                return@suspendCancellableCoroutine
+            }
+            rootViewController.presentViewController(
                 documentPicker,
                 animated = true,
                 completion = null

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.andriybobchuk.mooney.core.platform.FileError
 import com.andriybobchuk.mooney.core.platform.FileHandler
 import com.andriybobchuk.mooney.core.presentation.designsystem.MooneyDesignSystem
 import com.andriybobchuk.mooney.core.presentation.designsystem.components.ButtonSize
@@ -92,8 +93,14 @@ fun MonthImportScreen(
     val pickFile: () -> Unit = {
         scope.launch {
             fileHandler.pickAndReadTextFile()
-                .onSuccess { content -> content?.let { viewModel.onAction(MonthImportAction.FileLoaded(it)) } }
-                .onFailure { viewModel.onAction(MonthImportAction.FileReadFailed) }
+                .onSuccess { content ->
+                    viewModel.onAction(
+                        if (content != null) MonthImportAction.FileLoaded(content) else MonthImportAction.FileReadFailed
+                    )
+                }
+                .onFailure { error ->
+                    if (error !is FileError.NoFileSelected) viewModel.onAction(MonthImportAction.FileReadFailed)
+                }
         }
     }
 

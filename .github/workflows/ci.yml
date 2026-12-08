@@ -143,15 +143,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # The macOS runner has ~7 GB RAM. Shrink the Gradle + Kotlin daemons so
-      # the Kotlin/Native compiler (kotlin.native.jvmArgs, 5G) has room: the
-      # 26.12.03 release OOM'd ("Java heap space") during the framework link.
+      # The macOS runner has ~7 GB RAM. The Kotlin/Native compiler is forked
+      # into its own JVM (kotlin.native.disableCompilerDaemon, see
+      # gradle.properties) with a 5G heap, so shrink the Gradle + Kotlin
+      # daemons to leave it room: the 26.12.03 release OOM'd ("Java heap
+      # space") during the framework link while running inside the daemon.
       - name: Tune JVM heaps for the iOS build
         run: |
           mkdir -p ~/.gradle
           cat >> ~/.gradle/gradle.properties <<'PROPS'
           org.gradle.jvmargs=-Xmx2048M -Dfile.encoding=UTF-8
           kotlin.daemon.jvmargs=-Xmx2048M
+          kotlin.native.disableCompilerDaemon=true
           kotlin.native.jvmArgs=-Xmx5G
           PROPS
 

@@ -31,6 +31,14 @@ object PreferencesKeys {
      * AndrewEats web app. Off by default so real users never see it.
      */
     val DISPLAY_EATS_ENABLED = booleanPreferencesKey("display_eats_enabled")
+    /**
+     * Dev-only gate for the two OCR scan FABs on the Transactions screen
+     * ("Scan bank history" + "Scan notifications"). Off in prod — the
+     * flows are stable but we're keeping them out of the user's face
+     * until the UX pattern lands. Flip to true in Developer Options to
+     * get them back.
+     */
+    val OCR_SCAN_FABS_ENABLED = booleanPreferencesKey("ocr_scan_fabs_enabled")
     // Review prompt gating
     val INSTALL_TIMESTAMP = androidx.datastore.preferences.core.longPreferencesKey("install_timestamp")
     /**

@@ -61,6 +61,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         if #available(iOS 16.0, *) {
             AccountImagePickerKt.setAccountImagePickerBridge(bridge: AccountImagePickerBridgeImpl())
         }
+        // Liquid Glass preview backed out — see earlier commits on this
+        // branch for the bridge registration that used to live here.
         // Register as UNUserNotificationCenter delegate so we can fire
         // `notification_opened` when a user taps the reminder. Without
         // setting a delegate, UN silently drops the tap callback.

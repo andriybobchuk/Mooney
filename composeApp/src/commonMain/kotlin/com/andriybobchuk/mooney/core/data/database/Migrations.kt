@@ -713,6 +713,27 @@ val MIGRATION_24_25 = object : Migration(24, 25) {
     }
 }
 
+/**
+ * v25 → v26 — Vehicle license plates. Adds `plateCountry` + `plateText` to
+ * AccountEntity. Both nullable, default NULL, so every existing row simply
+ * has no plate. Guarded with hasColumn() like the other additive migrations
+ * so a partially-applied upgrade can't fail on "duplicate column".
+ */
+val MIGRATION_25_26 = object : Migration(25, 26) {
+    override fun migrate(connection: SQLiteConnection) {
+        if (!hasColumn(connection, "AccountEntity", "plateCountry")) {
+            connection.execSQL(
+                "ALTER TABLE AccountEntity ADD COLUMN plateCountry TEXT DEFAULT NULL"
+            )
+        }
+        if (!hasColumn(connection, "AccountEntity", "plateText")) {
+            connection.execSQL(
+                "ALTER TABLE AccountEntity ADD COLUMN plateText TEXT DEFAULT NULL"
+            )
+        }
+    }
+}
+
 val ALL_MIGRATIONS = listOf(
     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
     MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
@@ -720,6 +741,7 @@ val ALL_MIGRATIONS = listOf(
     MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
     MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
     MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,
+    MIGRATION_25_26,
 )
 
 /**

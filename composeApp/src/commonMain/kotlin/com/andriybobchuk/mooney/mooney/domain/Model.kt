@@ -65,7 +65,16 @@ data class Transaction(
      * reviews it (confirms current category or picks a different one).
      */
     val addedByAutomation: Boolean = false
-)
+) {
+    /**
+     * True for a placeholder row the Wallet automation stored when Apple
+     * Wallet reported the card tap without an amount (phone offline or the
+     * bank confirmed late). Manually entered rows can never have a zero
+     * amount, so the pair (auto-added, zero) is unambiguous. The Upkeep
+     * review card asks for the amount before such a row can be confirmed.
+     */
+    val isAmountMissing: Boolean get() = addedByAutomation && amount == 0.0
+}
 
 data class Account(
     val id: Int,
@@ -95,7 +104,21 @@ data class Account(
     val lastReconciledAt: kotlinx.datetime.Instant? = null,
     /** Absolute path to a user-attached photo (Vehicle / Real Estate hero
      *  header). Null = no image. Managed by ImageStorage. */
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    /** Optional registration plate for Vehicle accounts. Rendered locally as
+     *  a country-styled plate on the detail sheet and list row. Null for
+     *  every non-vehicle account and for vehicles without a plate. */
+    val licensePlate: LicensePlate? = null
+)
+
+/**
+ * A vehicle registration plate. [countryCode] is an ISO 3166-1 alpha-2 code
+ * ("PL", "DE", ...) that picks the visual style; [text] is the plate string
+ * exactly as the user wants it shown, already upper-cased and trimmed.
+ */
+data class LicensePlate(
+    val countryCode: String,
+    val text: String
 )
 
 data class UserCurrency(

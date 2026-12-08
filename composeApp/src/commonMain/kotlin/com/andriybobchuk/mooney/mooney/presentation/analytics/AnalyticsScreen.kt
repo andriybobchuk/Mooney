@@ -536,6 +536,28 @@ fun CategoryItem(
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
+            // Transaction-count subtitle. Only shown when the caller populated
+            // a non-zero count (i.e. the subcategory breakdown sheet). Average
+            // amount is only appended at ≥5 transactions — below that the
+            // average is noisy and often misleading (one grocery haul tilts
+            // the "avg" into a bad reference number). Rendered as a single
+            // concatenated line to keep the row vertically compact.
+            if (topCategorySummary.transactionCount > 0) {
+                val count = topCategorySummary.transactionCount
+                val baseLine = pluralTxCount(count)
+                val statsLine = if (count >= 5) {
+                    val avg = topCategorySummary.amount / count
+                    "$baseLine · ~${avg.formatWithCommas()} ${GlobalConfig.baseCurrency.symbol} ${stringResource(Res.string.category_avg_suffix)}"
+                } else {
+                    baseLine
+                }
+                Text(
+                    text = statsLine,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
             if (isDeselected) {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -584,6 +606,20 @@ fun CategoryItem(
     }
   }
   } // close outer Box with background fill
+}
+
+/** English plural helper — "1 transaction" vs "N transactions". Pulled as a
+ *  small helper rather than a strings.xml plural because we only need a
+ *  2-form (singular / other) distinction and the string catalog's current
+ *  format doesn't carry quantity sub-keys. Other locales just translate
+ *  the singular/plural strings themselves. */
+@Composable
+private fun pluralTxCount(count: Int): String {
+    val template = stringResource(
+        if (count == 1) Res.string.category_tx_count_one
+        else Res.string.category_tx_count_other
+    )
+    return template.replace("%1\$d", count.toString())
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1048,8 +1084,20 @@ private fun SubcategoryGroupHeader(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            // Count + average line. The average is only appended at ≥5
+            // transactions because below that a single outlier skews the
+            // "avg" into a misleading reference. "N transactions · ~X EUR
+            // avg" when meaningful, just the count otherwise. Previously
+            // hardcoded English and no avg — localized + enhanced here.
+            val countLine = pluralTxCount(count)
+            val label = if (count >= 5 && total > 0) {
+                val avg = total / count
+                "$countLine · ~${avg.formatWithCommas()} ${GlobalConfig.baseCurrency.symbol} ${stringResource(Res.string.category_avg_suffix)}"
+            } else {
+                countLine
+            }
             Text(
-                text = if (count == 1) "1 transaction" else "$count transactions",
+                text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -24,6 +24,8 @@ import com.andriybobchuk.mooney.mooney.domain.settings.PreferencesRepository
 import com.andriybobchuk.mooney.mooney.data.settings.DataStorePreferencesRepository
 import com.andriybobchuk.mooney.core.data.preferences.PreferencesDataStoreFactory
 import com.andriybobchuk.mooney.mooney.presentation.assets.AssetsViewModel
+import com.andriybobchuk.mooney.mooney.domain.usecase.assets.DefaultPlateCountryUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.assets.NormalizeLicensePlateUseCase
 import com.andriybobchuk.mooney.mooney.presentation.analytics.AnalyticsViewModel
 import com.andriybobchuk.mooney.mooney.presentation.exchange.ExchangeViewModel
 import com.andriybobchuk.mooney.mooney.presentation.goals.GoalsViewModel
@@ -45,6 +47,11 @@ import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.ParseScreenshot
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.DedupScreenshotCandidatesUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.RunScreenshotImportUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.screenshot.CommitScreenshotImportUseCase
+import com.andriybobchuk.mooney.mooney.presentation.monthimport.MonthImportViewModel
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.CommitMonthImportUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.CalculateMonthImportTotalsUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.BuildMonthImportPlanUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.monthimport.ParseMonthImportFileUseCase
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.module.dsl.factoryOf
@@ -210,6 +217,8 @@ val sharedModule = module {
 
     // Asset Use Cases
     singleOf(::ManageAssetCategoryOrderUseCase)
+    singleOf(::NormalizeLicensePlateUseCase)
+    singleOf(::DefaultPlateCountryUseCase)
     singleOf(::ManageCategoryExpansionUseCase)
     singleOf(::ManageTransactionCategoryOrderUseCase)
     single { ReviewPromptManager() }
@@ -269,6 +278,13 @@ val sharedModule = module {
     // see CommitScreenshotImportUseCase doc for the reasoning (noisy OCR
     // merchant names would pollute the learning dict).
     singleOf(::CommitScreenshotImportUseCase)
+
+    // One-month file import (Settings → Data). Pure parse + plan builder,
+    // commit goes through Add/DeleteTransactionUseCase so balances move.
+    singleOf(::ParseMonthImportFileUseCase)
+    singleOf(::BuildMonthImportPlanUseCase)
+    singleOf(::CalculateMonthImportTotalsUseCase)
+    singleOf(::CommitMonthImportUseCase)
 
     // Onboarding
     singleOf(::CompleteOnboardingUseCase)
@@ -335,7 +351,9 @@ val sharedModule = module {
             imageStorage = get(),
             catchUpNetWorthSnapshotsUseCase = get(),
             getNetWorthHistoryUseCase = get(),
-            setManualNetWorthUseCase = get()
+            setManualNetWorthUseCase = get(),
+            normalizeLicensePlateUseCase = get(),
+            defaultPlateCountryUseCase = get()
         )
     }
     // Manual registration — TransactionViewModel has too many params for `viewModelOf`.
@@ -409,4 +427,5 @@ val sharedModule = module {
     viewModelOf(::AssetCategoriesViewModel)
     viewModelOf(::UpkeepReviewViewModel)
     viewModelOf(::ScreenshotImportViewModel)
+    viewModelOf(::MonthImportViewModel)
 }

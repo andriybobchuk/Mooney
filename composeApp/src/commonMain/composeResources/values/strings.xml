@@ -558,6 +558,10 @@
     <string name="upkeep_all_caught_up_title">All caught up</string>
     <string name="upkeep_all_caught_up_body">Every auto-added transaction has been reviewed.</string>
     <string name="upkeep_done_button">Done</string>
+    <string name="upkeep_amount_missing">Amount missing</string>
+    <string name="upkeep_amount_field_label">Amount</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet didn't send the amount. Enter it from your bank app.</string>
+    <string name="upkeep_amount_required_error">Enter the amount first</string>
 
     <!-- Screenshot bulk-import — Phase 3 "second line of automation" -->
     <string name="screenshot_import_chip">Scan screenshots</string>
@@ -885,6 +889,9 @@
     <string name="asset_unrealized_loss">Loss %1$s</string>
     <string name="asset_include_in_net_worth">Include in total net worth</string>
     <string name="asset_include_in_net_worth_hint">Turn off to keep this account visible but out of the summary.</string>
+    <string name="asset_add_license_plate">Add license plate</string>
+    <string name="asset_plate_country">Plate country</string>
+    <string name="asset_plate_number">Plate number</string>
     <string name="asset_detail_purchase_price">Purchase price</string>
     <string name="asset_detail_market_value">Current market value</string>
     <string name="asset_detail_unrealized">Unrealized %1$s</string>
@@ -920,5 +927,55 @@
     <string name="spending_goal_hint">We\'ll draw a flat guideline on the chart so you can see if your cumulative spending stays under this amount.</string>
     <string name="flex_monthly_history">Monthly history</string>
     <string name="flex_history_empty">Your month-end net worth will appear here once a month ends.</string>
+    <string name="category_tx_count_one">%1$d transaction</string>
+    <string name="category_tx_count_other">%1$d transactions</string>
+    <string name="category_avg_suffix">avg</string>
 
+    <!-- Month import (Settings → Data) -->
+    <string name="import_month">Import transactions for a month</string>
+    <string name="import_month_desc">Preview and add one month from a file. Nothing is saved until you confirm.</string>
+    <string name="month_import_title">Month import</string>
+    <string name="month_import_intro">Choose a mooney-month-import JSON file. Every row is checked against your accounts and categories, duplicates are highlighted, and nothing is saved until you confirm the preview.</string>
+    <string name="month_import_choose_file">Choose file</string>
+    <string name="month_import_choose_another">Choose another file</string>
+    <string name="month_import_account_label">Account</string>
+    <string name="month_import_no_account">No account matched. Set ‘account’ in the file to an existing account title.</string>
+    <string name="month_import_expenses">Expenses</string>
+    <string name="month_import_income">Income</string>
+    <string name="month_import_transfers">Transfers</string>
+    <string name="month_import_transactions">Transactions</string>
+    <string name="month_import_rows_summary">%1$d ready · %2$d possible duplicates · %3$d excluded</string>
+    <string name="month_import_select_all">Select all ready</string>
+    <string name="month_import_select_none">Clear selection</string>
+    <string name="month_import_possible_duplicate_of">Possible duplicate of %1$s</string>
+    <string name="month_import_excluded">Excluded (%1$d)</string>
+    <string name="month_import_excluded_hint">These rows are never inserted.</string>
+    <string name="month_import_reason_bad_date">Unreadable date</string>
+    <string name="month_import_reason_outside_month">Outside %1$s</string>
+    <string name="month_import_reason_bad_amount">Amount must be above zero</string>
+    <string name="month_import_reason_unknown_type">Type must be expense, income or transfer</string>
+    <string name="month_import_reason_unknown_account">Account not found</string>
+    <string name="month_import_reason_unknown_category">Category not found</string>
+    <string name="month_import_reason_category_type_mismatch">Category type does not match</string>
+    <string name="month_import_reason_unknown_dest_account">Destination account not found</string>
+    <string name="month_import_reason_missing_destination_amount">Destination amount is required for a different currency</string>
+    <string name="month_import_existing_not_in_file">Already in app, not in file (%1$d)</string>
+    <string name="month_import_existing_hint">Tick a row to remove it on import. Nothing is removed unless you tick it.</string>
+    <string name="month_import_remove">Will be removed</string>
+    <string name="month_import_cta">Import %1$d transactions</string>
+    <string name="month_import_cta_removals">Import %1$d · remove %2$d</string>
+    <string name="month_import_confirm_title">Confirm import</string>
+    <string name="month_import_confirm_body">%1$d transactions will be added to %2$s for %3$s.</string>
+    <string name="month_import_confirm_removals">%1$d existing transactions will be removed.</string>
+    <string name="month_import_import_action">Import</string>
+    <string name="month_import_done_title">Import complete</string>
+    <string name="month_import_done_body">%1$d added · %2$d removed</string>
+    <string name="month_import_done_button">Done</string>
+    <string name="month_import_error_bad_file">This is not a month import file.</string>
+    <string name="month_import_error_version">This file needs a newer version of Mooney.</string>
+    <string name="month_import_error_month">The month in the file must look like 2026-11.</string>
+    <string name="month_import_error_empty">The file has no transactions.</string>
+    <string name="month_import_error_read">Could not read the file.</string>
+    <string name="month_import_error_load">Could not prepare the preview.</string>
+    <string name="month_import_error_commit">Saving stopped partway. The preview was refreshed from what is now in the app.</string>
 </resources>

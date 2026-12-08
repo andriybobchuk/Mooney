@@ -56,6 +56,12 @@ fun SettingsScreen(
     onNavigateToAssetCategories: () -> Unit = {},
     onReplayOnboarding: () -> Unit = {},
     onNavigateToShortcutsOnboarding: () -> Unit = {},
+    /** Moved from the Transactions quick-actions row — the Recurring,
+     *  Categories and Goals entry points now live inside Settings. */
+    onNavigateToRecurring: () -> Unit = {},
+    onNavigateToGoals: () -> Unit = {},
+    /** Settings → Data → Import transactions for a month (preview-first). */
+    onNavigateToMonthImport: () -> Unit = {},
     // Settings is a top-level tab — when reached from the bottom nav, this
     // renders the persistent nav bar. Null means we're reached from a
     // detail screen (e.g. older flows) and should show a back button instead.
@@ -1093,6 +1099,25 @@ fun SettingsScreen(
                             checked = state.excludeTaxesFromTotals,
                             onCheckedChange = { viewModel.onAction(SettingsAction.OnExcludeTaxesToggle(it)) }
                         )
+                        // Moved from the Transactions quick-actions row —
+                        // Recurring / Categories / Goals live under
+                        // Settings now so the Transactions screen stays
+                        // focused on the list + calendar.
+                        SettingsDivider()
+                        SettingsRow(
+                            title = stringResource(Res.string.recurring_transactions_title),
+                            onClick = onNavigateToRecurring
+                        )
+                        SettingsDivider()
+                        SettingsRow(
+                            title = stringResource(Res.string.transaction_categories),
+                            onClick = onNavigateToTransactionCategories
+                        )
+                        SettingsDivider()
+                        SettingsRow(
+                            title = stringResource(Res.string.nav_goals),
+                            onClick = onNavigateToGoals
+                        )
                     }
                 }
 
@@ -1149,6 +1174,13 @@ fun SettingsScreen(
                                 description = "Show the Eats pill in Transactions quick-actions — opens the AndrewEats web app in a full-screen WebView", // allow-hardcoded (dev option)
                                 checked = state.displayEatsEnabled,
                                 onCheckedChange = { viewModel.toggleDisplayEats(it) }
+                            )
+                            SettingsDivider()
+                            SettingsToggleRow(
+                                title = "OCR scan FABs", // allow-hardcoded (dev option)
+                                description = "Show the two scan FABs on the Transactions screen (Bank history + Notifications screenshot import)", // allow-hardcoded (dev option)
+                                checked = state.ocrScanFabsEnabled,
+                                onCheckedChange = { viewModel.toggleOcrScanFabs(it) }
                             )
                             SettingsDivider()
                             SettingsRow(
@@ -1232,6 +1264,16 @@ fun SettingsScreen(
                                 }
                             },
                             showLoading = state.isImporting
+                        )
+                        SettingsDivider()
+                        // One-month import with a mandatory preview: every row
+                        // is resolved and classified before anything is saved,
+                        // duplicates are highlighted, and rows outside the
+                        // file's month can never be inserted.
+                        SettingsRow(
+                            title = stringResource(Res.string.import_month),
+                            description = stringResource(Res.string.import_month_desc),
+                            onClick = onNavigateToMonthImport
                         )
                         // Marketing / screen-recording helper: fills the app
                         // with 15 months of realistic demo data. Only visible

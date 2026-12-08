@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">تمت المراجعة</string>
     <string name="upkeep_all_caught_up_body">تمت مراجعة جميع المعاملات التلقائية.</string>
     <string name="upkeep_done_button">تم</string>
+    <string name="upkeep_amount_missing">المبلغ مفقود</string>
+    <string name="upkeep_amount_field_label">المبلغ</string>
+    <string name="upkeep_amount_missing_hint">لم يرسل Apple Wallet المبلغ. أدخله من تطبيق البنك.</string>
+    <string name="upkeep_amount_required_error">أدخل المبلغ أولاً</string>
 
     <!-- مشاركة -->
     <string name="share_my_net_worth">صافي ثروتي:</string>
@@ -832,4 +836,55 @@
     <string name="spending_goal_hint">سنرسم خطًا أفقيًا على الرسم البياني لترى إذا كان إنفاقك يبقى تحت هذا المبلغ.</string>
     <string name="flex_monthly_history">السجل الشهري</string>
     <string name="flex_history_empty">ستظهر هنا قيمتك الصافية في نهاية كل شهر عند انتهائه.</string>
+    <string name="category_tx_count_one">%1$d معاملة</string>
+    <string name="category_tx_count_other">%1$d معاملات</string>
+    <string name="category_avg_suffix">متوسط</string>
+
+    <!-- Month import (Settings → Data) -->
+    <string name="import_month">استيراد معاملات شهر واحد</string>
+    <string name="import_month_desc">معاينة وإضافة شهر واحد من ملف. لا يُحفظ أي شيء قبل التأكيد.</string>
+    <string name="month_import_title">استيراد شهر</string>
+    <string name="month_import_intro">اختر ملف JSON من نوع mooney-month-import. يُتحقق من كل صف مقابل حساباتك وفئاتك، وتُميَّز التكرارات، ولا يُحفظ أي شيء حتى تؤكد المعاينة.</string>
+    <string name="month_import_choose_file">اختيار ملف</string>
+    <string name="month_import_choose_another">اختيار ملف آخر</string>
+    <string name="month_import_account_label">الحساب</string>
+    <string name="month_import_no_account">لم يُطابَق أي حساب. اضبط ‘account’ في الملف على اسم حساب موجود.</string>
+    <string name="month_import_expenses">المصروفات</string>
+    <string name="month_import_income">الدخل</string>
+    <string name="month_import_transfers">التحويلات</string>
+    <string name="month_import_transactions">المعاملات</string>
+    <string name="month_import_rows_summary">%1$d جاهزة · %2$d تكرارات محتملة · %3$d مستبعدة</string>
+    <string name="month_import_select_all">تحديد كل الجاهزة</string>
+    <string name="month_import_select_none">إلغاء التحديد</string>
+    <string name="month_import_possible_duplicate_of">تكرار محتمل لـ %1$s</string>
+    <string name="month_import_excluded">مستبعدة (%1$d)</string>
+    <string name="month_import_excluded_hint">لن تُدرج هذه الصفوف أبدًا.</string>
+    <string name="month_import_reason_bad_date">تاريخ غير مقروء</string>
+    <string name="month_import_reason_outside_month">خارج %1$s</string>
+    <string name="month_import_reason_bad_amount">يجب أن يكون المبلغ أكبر من صفر</string>
+    <string name="month_import_reason_unknown_type">يجب أن يكون النوع expense أو income أو transfer</string>
+    <string name="month_import_reason_unknown_account">الحساب غير موجود</string>
+    <string name="month_import_reason_unknown_category">الفئة غير موجودة</string>
+    <string name="month_import_reason_category_type_mismatch">نوع الفئة غير متطابق</string>
+    <string name="month_import_reason_unknown_dest_account">حساب الوجهة غير موجود</string>
+    <string name="month_import_reason_missing_destination_amount">مبلغ الوجهة مطلوب عند اختلاف العملة</string>
+    <string name="month_import_existing_not_in_file">موجودة في التطبيق وليست في الملف (%1$d)</string>
+    <string name="month_import_existing_hint">حدد صفًا لحذفه عند الاستيراد. لا يُحذف أي شيء دون تحديده.</string>
+    <string name="month_import_remove">سيُحذف</string>
+    <string name="month_import_cta">استيراد %1$d معاملة</string>
+    <string name="month_import_cta_removals">استيراد %1$d · حذف %2$d</string>
+    <string name="month_import_confirm_title">تأكيد الاستيراد</string>
+    <string name="month_import_confirm_body">ستُضاف %1$d معاملة إلى %2$s لشهر %3$s.</string>
+    <string name="month_import_confirm_removals">ستُحذف %1$d معاملة موجودة.</string>
+    <string name="month_import_import_action">استيراد</string>
+    <string name="month_import_done_title">اكتمل الاستيراد</string>
+    <string name="month_import_done_body">%1$d أُضيفت · %2$d حُذفت</string>
+    <string name="month_import_done_button">تم</string>
+    <string name="month_import_error_bad_file">هذا ليس ملف استيراد شهري.</string>
+    <string name="month_import_error_version">يحتاج هذا الملف إلى إصدار أحدث من Mooney.</string>
+    <string name="month_import_error_month">يجب أن يكون الشهر في الملف بصيغة 2026-11.</string>
+    <string name="month_import_error_empty">لا يحتوي الملف على معاملات.</string>
+    <string name="month_import_error_read">تعذر قراءة الملف.</string>
+    <string name="month_import_error_load">تعذر إعداد المعاينة.</string>
+    <string name="month_import_error_commit">توقف الحفظ في المنتصف. تم تحديث المعاينة وفق البيانات الحالية في التطبيق.</string>
 </resources>

@@ -37,7 +37,13 @@ data class AccountEntity(
     // detail sheet (hero header). Null = no image. Stored under the app's
     // documents directory so it survives app upgrades. ImageStorage owns the
     // write/read/delete lifecycle; this entity just points at the file.
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    // Vehicle registration plate, split so the country can drive the plate
+    // style independently of the text. Both null = no plate. Only Vehicle
+    // accounts ever set these; the app never validates the format beyond
+    // trimming + upper-casing because real plate formats vary too much.
+    val plateCountry: String? = null,
+    val plateText: String? = null
 )
 
 @Entity(tableName = "categories")

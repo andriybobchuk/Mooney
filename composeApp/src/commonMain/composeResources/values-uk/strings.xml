@@ -453,6 +453,10 @@
     <string name="upkeep_all_caught_up_title">Усе перевірено</string>
     <string name="upkeep_all_caught_up_body">Усі авто-транзакції оброблено.</string>
     <string name="upkeep_done_button">Готово</string>
+    <string name="upkeep_amount_missing">Немає суми</string>
+    <string name="upkeep_amount_field_label">Сума</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet не передав суму. Введіть її з застосунку банку.</string>
+    <string name="upkeep_amount_required_error">Спочатку введіть суму</string>
 
     <!-- Поділитися -->
     <string name="share_my_net_worth">Мій чистий капітал:</string>
@@ -807,4 +811,55 @@
     <string name="spending_goal_hint">Намалюємо горизонтальну лінію на графіку, щоб ви бачили, чи вкладаєтеся в бюджет.</string>
     <string name="flex_monthly_history">Місячна історія</string>
     <string name="flex_history_empty">Ваш капітал на кінець місяця з\'явиться тут, коли місяць завершиться.</string>
+    <string name="category_tx_count_one">%1$d транзакція</string>
+    <string name="category_tx_count_other">%1$d транзакцій</string>
+    <string name="category_avg_suffix">у середньому</string>
+
+    <!-- Month import (Settings → Data) -->
+    <string name="import_month">Імпорт транзакцій за місяць</string>
+    <string name="import_month_desc">Попередній перегляд і додавання одного місяця з файлу. Нічого не зберігається без підтвердження.</string>
+    <string name="month_import_title">Імпорт місяця</string>
+    <string name="month_import_intro">Оберіть JSON-файл mooney-month-import. Кожен рядок звіряється з вашими рахунками та категоріями, дублікати підсвічуються, і нічого не зберігається, доки ви не підтвердите перегляд.</string>
+    <string name="month_import_choose_file">Обрати файл</string>
+    <string name="month_import_choose_another">Обрати інший файл</string>
+    <string name="month_import_account_label">Рахунок</string>
+    <string name="month_import_no_account">Рахунок не знайдено. Вкажіть у ‘account’ файлу назву наявного рахунку.</string>
+    <string name="month_import_expenses">Витрати</string>
+    <string name="month_import_income">Доходи</string>
+    <string name="month_import_transfers">Перекази</string>
+    <string name="month_import_transactions">Транзакції</string>
+    <string name="month_import_rows_summary">%1$d готово · %2$d можливих дублікатів · %3$d виключено</string>
+    <string name="month_import_select_all">Обрати всі готові</string>
+    <string name="month_import_select_none">Зняти вибір</string>
+    <string name="month_import_possible_duplicate_of">Можливий дублікат: %1$s</string>
+    <string name="month_import_excluded">Виключено (%1$d)</string>
+    <string name="month_import_excluded_hint">Ці рядки ніколи не будуть додані.</string>
+    <string name="month_import_reason_bad_date">Нечитабельна дата</string>
+    <string name="month_import_reason_outside_month">Поза %1$s</string>
+    <string name="month_import_reason_bad_amount">Сума має бути більшою за нуль</string>
+    <string name="month_import_reason_unknown_type">Тип має бути expense, income або transfer</string>
+    <string name="month_import_reason_unknown_account">Рахунок не знайдено</string>
+    <string name="month_import_reason_unknown_category">Категорію не знайдено</string>
+    <string name="month_import_reason_category_type_mismatch">Тип категорії не збігається</string>
+    <string name="month_import_reason_unknown_dest_account">Рахунок призначення не знайдено</string>
+    <string name="month_import_reason_missing_destination_amount">Для іншої валюти потрібна сума призначення</string>
+    <string name="month_import_existing_not_in_file">Уже в застосунку, немає у файлі (%1$d)</string>
+    <string name="month_import_existing_hint">Позначте рядок, щоб видалити його під час імпорту. Без позначки нічого не видаляється.</string>
+    <string name="month_import_remove">Буде видалено</string>
+    <string name="month_import_cta">Імпортувати %1$d транзакцій</string>
+    <string name="month_import_cta_removals">Імпортувати %1$d · видалити %2$d</string>
+    <string name="month_import_confirm_title">Підтвердити імпорт</string>
+    <string name="month_import_confirm_body">%1$d транзакцій буде додано до %2$s за %3$s.</string>
+    <string name="month_import_confirm_removals">%1$d наявних транзакцій буде видалено.</string>
+    <string name="month_import_import_action">Імпортувати</string>
+    <string name="month_import_done_title">Імпорт завершено</string>
+    <string name="month_import_done_body">%1$d додано · %2$d видалено</string>
+    <string name="month_import_done_button">Готово</string>
+    <string name="month_import_error_bad_file">Це не файл імпорту місяця.</string>
+    <string name="month_import_error_version">Для цього файлу потрібна новіша версія Mooney.</string>
+    <string name="month_import_error_month">Місяць у файлі має бути у форматі 2026-11.</string>
+    <string name="month_import_error_empty">У файлі немає транзакцій.</string>
+    <string name="month_import_error_read">Не вдалося прочитати файл.</string>
+    <string name="month_import_error_load">Не вдалося підготувати перегляд.</string>
+    <string name="month_import_error_commit">Збереження перервано. Попередній перегляд оновлено за поточними даними застосунку.</string>
 </resources>

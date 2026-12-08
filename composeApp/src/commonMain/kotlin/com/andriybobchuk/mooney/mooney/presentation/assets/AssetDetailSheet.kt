@@ -24,6 +24,8 @@ import com.andriybobchuk.mooney.core.presentation.CurrencyRateChart
 import com.andriybobchuk.mooney.mooney.data.CategoryLocalization
 import com.andriybobchuk.mooney.mooney.domain.AccountWithConversion
 import com.andriybobchuk.mooney.mooney.domain.Currency
+import com.andriybobchuk.mooney.mooney.domain.FeatureFlags
+import com.andriybobchuk.mooney.mooney.domain.LicensePlate
 import com.andriybobchuk.mooney.mooney.domain.HistoricalRate
 import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 import mooney.composeapp.generated.resources.Res
@@ -78,6 +80,10 @@ fun AssetDetailSheet(
     val isForeign = asset.originalCurrency != baseCurrency
     val supportsMarketValue = asset.assetCategoryId == "VEHICLE" ||
         asset.assetCategoryId == "REAL_ESTATE"
+    // Photo hero is parked behind a flag; vehicles show a drawn plate instead.
+    val showImageHero = FeatureFlags.accountImagesEnabled && supportsMarketValue && asset.imagePath != null
+    val showAddPhoto = FeatureFlags.accountImagesEnabled && supportsMarketValue && asset.imagePath == null
+    val heroPlate = asset.licensePlate?.takeIf { asset.assetCategoryId == "VEHICLE" }
     val isCashLike = asset.assetCategoryId == "CASH" ||
         asset.assetCategoryId == "BANK_ACCOUNT"
     // Include transactions where this account is EITHER the source OR the
@@ -103,7 +109,7 @@ fun AssetDetailSheet(
         // Only for market-value asset types. The sheet is mounted with
         // dragHandle=null when applicable so this image hits y=0 of the
         // sheet with no white strip above.
-        if (supportsMarketValue && asset.imagePath != null) {
+        if (showImageHero && asset.imagePath != null) {
             ImageHero(
                 imagePath = asset.imagePath,
                 imageStorage = imageStorage,
@@ -111,6 +117,9 @@ fun AssetDetailSheet(
                 onPickImage = onPickImage,
                 onRemoveImage = onRemoveImage
             )
+        }
+        if (heroPlate != null) {
+            PlateHero(plate = heroPlate)
         }
 
         // ---- TITLE / CATEGORY / AMOUNT ----
@@ -150,7 +159,7 @@ fun AssetDetailSheet(
             // "Add photo" affordance in the top-right of the sheet when the
             // account is a market-value type that doesn't have a photo yet.
             // Industry pattern: compact circular icon-button in the corner.
-            if (supportsMarketValue && asset.imagePath == null) {
+            if (showAddPhoto) {
                 AddPhotoCornerButton(
                     isLoading = isPickingImage,
                     onClick = onPickImage
@@ -165,7 +174,7 @@ fun AssetDetailSheet(
         // When the hero rendered as an image, we're already visually anchored
         // and chips sit directly below. Without an image hero, the parent
         // Column already padded 20dp top so just use the standard 14dp gap.
-        Spacer(Modifier.height(if (supportsMarketValue && asset.imagePath != null) 16.dp else 14.dp))
+        Spacer(Modifier.height(if (showImageHero) 16.dp else 14.dp))
         FlowLikeRow {
             if (baseNetWorth > 0.0 && asset.includeInNetWorth) {
                 val pct = (asset.baseCurrencyAmount / baseNetWorth * 100.0)
@@ -301,6 +310,26 @@ fun AssetDetailSheet(
 
         Spacer(Modifier.height(16.dp))
         } // end: inner Column (bottom-pad-20)
+    }
+}
+
+/**
+ * Vehicle hero: the registration plate drawn large on a soft panel. Sits
+ * inside the normal sheet padding (the drag handle stays), unlike the photo
+ * hero which bleeds to the top edge.
+ */
+@Composable
+private fun PlateHero(plate: LicensePlate) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .padding(horizontal = 24.dp, vertical = 22.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        LicensePlateView(plate = plate, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth())
     }
 }
 

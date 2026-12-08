@@ -286,7 +286,9 @@ class SeedDemoDataUseCase(
         currency = "PLN",
         emoji = "🚗",
         assetCategory = "VEHICLE",
-        currentMarketValue = 38_500.0
+        currentMarketValue = 38_500.0,
+        plateCountry = "PL",
+        plateText = "WA 4521K"
     )
 
     private suspend fun insertTx(date: LocalDate, subcategoryId: String, amount: Double, accountId: Int, description: String?) {

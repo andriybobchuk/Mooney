@@ -83,6 +83,9 @@ import com.andriybobchuk.mooney.core.presentation.Toolbars
 import com.andriybobchuk.mooney.mooney.data.GlobalConfig
 import com.andriybobchuk.mooney.mooney.data.localizedAssetCategoryTitle
 import com.andriybobchuk.mooney.mooney.domain.Currency
+import com.andriybobchuk.mooney.mooney.domain.FeatureFlags
+import com.andriybobchuk.mooney.mooney.domain.LicensePlate
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 import com.andriybobchuk.mooney.mooney.domain.parseAmountInput
 import kotlinx.coroutines.launch
@@ -329,8 +332,9 @@ fun AssetsScreen(
                         editingAsset = editingAsset,
                         assetCategories = state.assetCategories,
                         hasAnyAsset = state.assets.any { !it.isLiability },
+                        defaultPlateCountry = viewModel.defaultPlateCountry(),
                         onEditCategories = onNavigateToAssetCategories,
-                        onAdd = { title, emoji, amount, currency, categoryId, isLiability, marketValue, inNetWorth, pExpense, pIncome ->
+                        onAdd = { title, emoji, amount, currency, categoryId, isLiability, marketValue, inNetWorth, pExpense, pIncome, plate ->
                             viewModel.upsertAsset(
                                 editingAsset?.id ?: 0,
                                 title,
@@ -342,7 +346,8 @@ fun AssetsScreen(
                                 marketValue,
                                 inNetWorth,
                                 pExpense,
-                                pIncome
+                                pIncome,
+                                licensePlate = plate
                             )
                             // Switch to the matching tab so user sees the new account
                             viewModel.selectTab(
@@ -367,7 +372,7 @@ fun AssetsScreen(
     // when the image is added" bug the user flagged.
     detailAsset?.let { originalAsset ->
         val freshAsset = state.assets.firstOrNull { it.id == originalAsset.id } ?: originalAsset
-        val hasImage = freshAsset.imagePath != null &&
+        val hasImage = FeatureFlags.accountImagesEnabled && freshAsset.imagePath != null &&
             (freshAsset.assetCategoryId == "VEHICLE" || freshAsset.assetCategoryId == "REAL_ESTATE")
         MooneyBottomSheet(
             onDismissRequest = { detailAsset = null },
@@ -987,6 +992,15 @@ private fun AssetCard(
                             }
                         }
 
+                        // Vehicle plate — a mini rendering of the real plate
+                        // under the title. Reads as "that's my car" faster
+                        // than any emoji could.
+                        val rowPlate = asset.licensePlate
+                        if (asset.assetCategoryId == "VEHICLE" && rowPlate != null) {
+                            Spacer(Modifier.height(4.dp))
+                            LicensePlateView(plate = rowPlate, modifier = Modifier.height(18.dp))
+                        }
+
                         // Primary badge on its own line. The label now
                         // reflects which role(s) this account is primary for
                         // (Expense-only, Income-only, or both = "Primary
@@ -1129,6 +1143,10 @@ private fun AssetCard(
 
 }
 
+/** Mirrors NormalizeLicensePlateUseCase.MAX_TEXT_LENGTH so the field can't outgrow what gets saved. */
+private const val PLATE_TEXT_MAX_LENGTH =
+    com.andriybobchuk.mooney.mooney.domain.usecase.assets.NormalizeLicensePlateUseCase.MAX_TEXT_LENGTH
+
 @Composable
 private fun CompactToggleRow(
     label: String,
@@ -1158,7 +1176,9 @@ private fun AssetSheet(
     editingAsset: UiAsset? = null,
     assetCategories: List<AssetCategoryEntity>,
     hasAnyAsset: Boolean = true,
-    onAdd: (String, String, Double, Currency, String, Boolean, Double?, Boolean, Boolean, Boolean) -> Unit,
+    /** Country the plate form starts on when the asset has no plate yet. */
+    defaultPlateCountry: String = "PL",
+    onAdd: (String, String, Double, Currency, String, Boolean, Double?, Boolean, Boolean, Boolean, LicensePlate?) -> Unit,
     onEditCategories: () -> Unit = {}
 ) {
     var title by remember { mutableStateOf(editingAsset?.title ?: "") }
@@ -1178,6 +1198,15 @@ private fun AssetSheet(
     }
     var showCategorySheet by remember { mutableStateOf(false) }
     var showCurrencySheet by remember { mutableStateOf(false) }
+    // License plate (Vehicle only). The toggle starts on when editing a
+    // vehicle that already has one so the existing plate is visible and
+    // editable rather than silently dropped.
+    var plateEnabled by remember { mutableStateOf(editingAsset?.licensePlate != null) }
+    var plateCountry by remember {
+        mutableStateOf(editingAsset?.licensePlate?.countryCode ?: defaultPlateCountry)
+    }
+    var plateText by remember { mutableStateOf(editingAsset?.licensePlate?.text ?: "") }
+    val isVehicle = selectedCategoryId == "VEHICLE"
     // Vehicle & Real Estate carry a cost-basis "amount" plus a user-set
     // "current market value" so the app can render unrealized gain/loss. All
     // other categories keep the simple single-value model.
@@ -1294,6 +1323,54 @@ private fun AssetSheet(
             )
         }
 
+        if (isVehicle) {
+            Spacer(Modifier.height(8.dp))
+            CompactToggleRow(
+                label = stringResource(Res.string.asset_add_license_plate),
+                checked = plateEnabled,
+                onCheckedChange = { plateEnabled = it }
+            )
+            if (plateEnabled) {
+                Text(
+                    text = stringResource(Res.string.asset_plate_country),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                )
+                PlateCountryPicker(
+                    selected = plateCountry,
+                    onSelect = { plateCountry = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                MooneyTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = plateText,
+                    onValueChange = { raw ->
+                        val next = raw.uppercase()
+                        if (next.length <= PLATE_TEXT_MAX_LENGTH) plateText = next
+                    },
+                    label = stringResource(Res.string.asset_plate_number),
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii
+                    ),
+                    singleLine = true
+                )
+                // Live preview so the user sees exactly what the asset row
+                // and detail sheet will show before saving.
+                if (plateText.isNotBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        LicensePlateView(
+                            plate = LicensePlate(countryCode = plateCountry, text = plateText.trim()),
+                            modifier = Modifier.height(52.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
 
         // Category selector row
@@ -1380,9 +1457,14 @@ private fun AssetSheet(
                 // both flags off before persisting.
                 val pe = if (isLiability) false else isPrimaryExpense
                 val pi = if (isLiability) false else isPrimaryIncome
+                val plate = if (isVehicle && plateEnabled && plateText.isNotBlank()) {
+                    LicensePlate(countryCode = plateCountry, text = plateText)
+                } else {
+                    null
+                }
                 onAdd(
                     title, "", amt, selectedCurrency, selectedCategoryId,
-                    isLiability, mv, includeInNetWorth, pe, pi
+                    isLiability, mv, includeInNetWorth, pe, pi, plate
                 )
             },
             enabled = title.isNotBlank() && amount.isNotBlank()

@@ -95,6 +95,7 @@ class SettingsViewModel(
         observeCurrencyInsights()
         observeWidgetPager()
         observeDisplayEats()
+        observeOcrScanFabs()
         observeDeveloperOptions()
         observeAdsDisabled()
         observeDevPremiumFlag()
@@ -172,6 +173,14 @@ class SettingsViewModel(
             prefs[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.DISPLAY_EATS_ENABLED] ?: false
         }.onEach { enabled ->
             _state.update { it.copy(displayEatsEnabled = enabled) }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun observeOcrScanFabs() {
+        dataStore.data.map { prefs ->
+            prefs[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.OCR_SCAN_FABS_ENABLED] ?: false
+        }.onEach { enabled ->
+            _state.update { it.copy(ocrScanFabsEnabled = enabled) }
         }.launchIn(viewModelScope)
     }
 
@@ -871,6 +880,15 @@ class SettingsViewModel(
                 prefs[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.DISPLAY_EATS_ENABLED] = enabled
             }
             _state.update { it.copy(displayEatsEnabled = enabled) }
+        }
+    }
+
+    fun toggleOcrScanFabs(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStore.edit { prefs ->
+                prefs[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.OCR_SCAN_FABS_ENABLED] = enabled
+            }
+            _state.update { it.copy(ocrScanFabsEnabled = enabled) }
         }
     }
 

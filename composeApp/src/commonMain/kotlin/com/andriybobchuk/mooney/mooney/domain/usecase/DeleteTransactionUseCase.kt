@@ -8,19 +8,19 @@ class DeleteTransactionUseCase(
 ) {
     private val transferHandler = TransferHandler(repository)
 
-    suspend operator fun invoke(id: Int) {
-        val transaction = repository.getTransactionById(id)
+    /** @return true when a transaction with [id] existed and was removed. */
+    suspend operator fun invoke(id: Int): Boolean {
+        val transaction = repository.getTransactionById(id) ?: return false
 
-        if (transaction != null) {
-            val categoryType = transferHandler.getCategoryType(transaction)
+        val categoryType = transferHandler.getCategoryType(transaction)
 
-            if (categoryType == CategoryType.TRANSFER) {
-                transferHandler.reverseTransferEffect(transaction)
-            } else if (categoryType != null) {
-                transferHandler.reverseRegularTransactionEffect(transaction, categoryType)
-            }
-
-            repository.deleteTransaction(id)
+        if (categoryType == CategoryType.TRANSFER) {
+            transferHandler.reverseTransferEffect(transaction)
+        } else if (categoryType != null) {
+            transferHandler.reverseRegularTransactionEffect(transaction, categoryType)
         }
+
+        repository.deleteTransaction(id)
+        return true
     }
 } 

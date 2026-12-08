@@ -206,28 +206,83 @@ class TransactionIntentHandler(
             amount = amount,
             account = account,
             date = date,
-            description = description?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.replaceFirstChar { it.uppercase() },
+            description = cleanDescription(description),
             // Every tx coming through this handler is auto-added by
             // definition (Shortcut / Siri / URL scheme). Drives the AUTO
             // chip + inclusion in the Upkeep review queue.
             addedByAutomation = true
         )
 
+        return store(tx) { label ->
+            val amountFormatted = "${amount.formatWithCommas()} ${account.currency.symbol}"
+            TransactionIntentResult.success(
+                message = "Added $amountFormatted — $label",
+                amountFormatted = amountFormatted,
+                label = label
+            )
+        }
+    }
+
+    /**
+     * Wallet reported a card tap but no amount (phone offline, or the bank
+     * confirmed the payment only later). Wallet never fires the automation a
+     * second time, so dropping the event loses the payment for good. Instead
+     * we store a zero-amount expense placeholder on the resolved account,
+     * flagged auto-added, so it lands in the Upkeep review queue where the
+     * user types the amount from their bank app. Zero has no balance effect,
+     * so the placeholder is harmless until it is filled in.
+     */
+    suspend fun addMissingAmountTransaction(
+        merchant: String?,
+        accountTitle: String?,
+        isoDate: String?
+    ): TransactionIntentResult {
+        val category = resolveCategory(categoryId = null, CategoryType.EXPENSE, merchantHint = merchant)
+            ?: return TransactionIntentResult.error("No default expense category.")
+        val account = resolveAccount(accountTitle)
+            ?: return TransactionIntentResult.error(
+                "No accounts in Mooney — add one before using Shortcuts."
+            )
+        val date = try {
+            resolveDate(isoDate)
+        } catch (_: IllegalArgumentException) {
+            resolveDate(null)
+        }
+
+        val tx = Transaction(
+            id = 0,
+            subcategory = category,
+            amount = 0.0,
+            account = account,
+            date = date,
+            description = cleanDescription(merchant),
+            addedByAutomation = true
+        )
+        return store(tx) { label ->
+            TransactionIntentResult.success(
+                message = "Saved $label without an amount — add it in Mooney.",
+                amountFormatted = "",
+                label = label
+            )
+        }
+    }
+
+    private fun cleanDescription(raw: String?): String? =
+        raw?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.replaceFirstChar { it.uppercase() }
+
+    private suspend fun store(
+        tx: Transaction,
+        onSaved: (label: String) -> TransactionIntentResult
+    ): TransactionIntentResult {
         return try {
             addTransactionUseCase(tx)
-            val amountFormatted = "${amount.formatWithCommas()} ${account.currency.symbol}"
             // Label prefers the user's typed description (which for Wallet
             // automations gets populated from the Merchant/Name magic
             // variable). Falls back to the category title so a bare
             // "Add expense $12" via Siri still reads meaningfully.
-            val label = tx.description?.takeIf { it.isNotBlank() } ?: category.title
-            TransactionIntentResult.success(
-                message = "Added $amountFormatted — ${tx.description ?: category.title}",
-                amountFormatted = amountFormatted,
-                label = label
-            )
+            onSaved(tx.description?.takeIf { it.isNotBlank() } ?: tx.subcategory.title)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">全部完成</string>
     <string name="upkeep_all_caught_up_body">所有自动添加的交易已复核。</string>
     <string name="upkeep_done_button">完成</string>
+    <string name="upkeep_amount_missing">缺少金额</string>
+    <string name="upkeep_amount_field_label">金额</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet 未发送金额。请从银行应用中输入。</string>
+    <string name="upkeep_amount_required_error">请先输入金额</string>
 
     <!-- 分享 -->
     <string name="share_my_net_worth">我的净资产：</string>
@@ -832,4 +836,55 @@
     <string name="spending_goal_hint">我们会在图表上绘制一条横线，让你看到支出是否低于目标。</string>
     <string name="flex_monthly_history">月度历史</string>
     <string name="flex_history_empty">月末后，你的净资产将显示在这里。</string>
+    <string name="category_tx_count_one">%1$d 笔交易</string>
+    <string name="category_tx_count_other">%1$d 笔交易</string>
+    <string name="category_avg_suffix">平均</string>
+
+    <!-- Month import (Settings → Data) -->
+    <string name="import_month">导入一个月的交易</string>
+    <string name="import_month_desc">从文件预览并添加一个月的交易。确认前不会保存任何内容。</string>
+    <string name="month_import_title">月度导入</string>
+    <string name="month_import_intro">选择一个 mooney-month-import JSON 文件。每一行都会与你的账户和分类核对，重复项会被高亮，在你确认预览之前不会保存任何内容。</string>
+    <string name="month_import_choose_file">选择文件</string>
+    <string name="month_import_choose_another">选择其他文件</string>
+    <string name="month_import_account_label">账户</string>
+    <string name="month_import_no_account">未匹配到账户。请将文件中的 ‘account’ 设为现有账户名称。</string>
+    <string name="month_import_expenses">支出</string>
+    <string name="month_import_income">收入</string>
+    <string name="month_import_transfers">转账</string>
+    <string name="month_import_transactions">交易</string>
+    <string name="month_import_rows_summary">%1$d 条就绪 · %2$d 条可能重复 · %3$d 条已排除</string>
+    <string name="month_import_select_all">选择所有就绪项</string>
+    <string name="month_import_select_none">清除选择</string>
+    <string name="month_import_possible_duplicate_of">可能与 %1$s 重复</string>
+    <string name="month_import_excluded">已排除 (%1$d)</string>
+    <string name="month_import_excluded_hint">这些行永远不会被插入。</string>
+    <string name="month_import_reason_bad_date">日期无法识别</string>
+    <string name="month_import_reason_outside_month">不在 %1$s 内</string>
+    <string name="month_import_reason_bad_amount">金额必须大于零</string>
+    <string name="month_import_reason_unknown_type">类型必须是 expense、income 或 transfer</string>
+    <string name="month_import_reason_unknown_account">未找到账户</string>
+    <string name="month_import_reason_unknown_category">未找到分类</string>
+    <string name="month_import_reason_category_type_mismatch">分类类型不匹配</string>
+    <string name="month_import_reason_unknown_dest_account">未找到目标账户</string>
+    <string name="month_import_reason_missing_destination_amount">目标账户货币不同时需填写目标金额</string>
+    <string name="month_import_existing_not_in_file">已在应用中，文件中没有 (%1$d)</string>
+    <string name="month_import_existing_hint">勾选一行可在导入时将其删除。未勾选的不会被删除。</string>
+    <string name="month_import_remove">将被删除</string>
+    <string name="month_import_cta">导入 %1$d 条交易</string>
+    <string name="month_import_cta_removals">导入 %1$d 条 · 删除 %2$d 条</string>
+    <string name="month_import_confirm_title">确认导入</string>
+    <string name="month_import_confirm_body">将向 %2$s 添加 %3$s 的 %1$d 条交易。</string>
+    <string name="month_import_confirm_removals">将删除 %1$d 条现有交易。</string>
+    <string name="month_import_import_action">导入</string>
+    <string name="month_import_done_title">导入完成</string>
+    <string name="month_import_done_body">已添加 %1$d 条 · 已删除 %2$d 条</string>
+    <string name="month_import_done_button">完成</string>
+    <string name="month_import_error_bad_file">这不是月度导入文件。</string>
+    <string name="month_import_error_version">此文件需要更新版本的 Mooney。</string>
+    <string name="month_import_error_month">文件中的月份格式必须类似 2026-11。</string>
+    <string name="month_import_error_empty">文件中没有交易。</string>
+    <string name="month_import_error_read">无法读取文件。</string>
+    <string name="month_import_error_load">无法准备预览。</string>
+    <string name="month_import_error_commit">保存中断。预览已根据应用中的当前数据刷新。</string>
 </resources>

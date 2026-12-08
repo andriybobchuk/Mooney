@@ -7,6 +7,7 @@ import com.andriybobchuk.mooney.core.analytics.AnalyticsTracker
 import com.andriybobchuk.mooney.mooney.domain.Category
 import com.andriybobchuk.mooney.mooney.domain.CoreRepository
 import com.andriybobchuk.mooney.mooney.domain.Transaction
+import com.andriybobchuk.mooney.mooney.domain.parseAmountInput
 import com.andriybobchuk.mooney.mooney.domain.usecase.DeleteTransactionUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.GetAutoAddedPendingUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.GetCategoriesUseCase
@@ -45,7 +46,14 @@ data class UpkeepReviewState(
      *  "all caught up" screen and fires the completion analytics event. */
     val isCompleted: Boolean = false,
     /** True while the "More…" category picker sheet is up. */
-    val isCategoryPickerOpen: Boolean = false
+    val isCategoryPickerOpen: Boolean = false,
+    /** Amount typed so far for placeholder rows (see
+     *  [Transaction.isAmountMissing]), keyed by transaction id so swiping
+     *  between cards keeps each draft. */
+    val amountDrafts: Map<Int, String> = emptyMap(),
+    /** Transaction ids whose card was confirmed without a valid amount —
+     *  the field shows an error until the draft changes. */
+    val amountErrors: Set<Int> = emptySet()
 ) {
     val currentCard: Transaction? get() = queue.getOrNull(currentIndex)
     val totalCount: Int get() = queue.size
@@ -66,6 +74,8 @@ sealed interface UpkeepReviewAction {
      *  Persists the new date to the DB and updates the queue in-place
      *  so the card re-renders with the new date. */
     data class ShiftCurrentCardDate(val deltaDays: Int) : UpkeepReviewAction
+    /** User typed into the amount field of a placeholder card. */
+    data class AmountDraftChanged(val transactionId: Int, val text: String) : UpkeepReviewAction
     /** User closed the review screen before reaching the end. Fires a
      *  session-completed event with the partial count. */
     data object OnDismiss : UpkeepReviewAction
@@ -145,6 +155,12 @@ class UpkeepReviewViewModel(
                 it.copy(currentIndex = action.index.coerceIn(0, (it.queue.size - 1).coerceAtLeast(0)))
             }
             is UpkeepReviewAction.ShiftCurrentCardDate -> shiftCurrentCardDate(action.deltaDays)
+            is UpkeepReviewAction.AmountDraftChanged -> _state.update {
+                it.copy(
+                    amountDrafts = it.amountDrafts + (action.transactionId to action.text),
+                    amountErrors = it.amountErrors - action.transactionId
+                )
+            }
             UpkeepReviewAction.OnDismiss -> emitSessionCompletedEvent()
         }
     }
@@ -170,8 +186,17 @@ class UpkeepReviewViewModel(
     private fun handlePickCategory(category: Category) {
         val current = _state.value.currentCard ?: return
         val isConfirm = category.id == current.subcategory.id
+        // A placeholder stored without an amount (Wallet fired offline) can
+        // only leave the queue once the user has typed the real amount.
+        val newAmount = if (current.isAmountMissing) {
+            _state.value.amountDrafts[current.id]?.parseAmountInput()?.takeIf { it > 0.0 }
+                ?: run {
+                    _state.update { it.copy(amountErrors = it.amountErrors + current.id, isCategoryPickerOpen = false) }
+                    return
+                }
+        } else null
         viewModelScope.launch {
-            reviewAutoAddedUseCase(current, category.id)
+            reviewAutoAddedUseCase(current, category.id, newAmount)
             cardsReviewed += 1
             analyticsTracker.trackEvent(
                 AnalyticsEvent.UpkeepCardAction(

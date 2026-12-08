@@ -478,6 +478,10 @@
     <string name="upkeep_all_caught_up_title">Todo al día</string>
     <string name="upkeep_all_caught_up_body">Todas las transacciones automáticas se han revisado.</string>
     <string name="upkeep_done_button">Hecho</string>
+    <string name="upkeep_amount_missing">Falta el importe</string>
+    <string name="upkeep_amount_field_label">Importe</string>
+    <string name="upkeep_amount_missing_hint">Apple Wallet no envió el importe. Introdúcelo desde la app de tu banco.</string>
+    <string name="upkeep_amount_required_error">Introduce primero el importe</string>
 
     <!-- Compartir -->
     <string name="share_my_net_worth">Mi patrimonio neto:</string>
@@ -832,4 +836,55 @@
     <string name="spending_goal_hint">Dibujaremos una guía horizontal en el gráfico para que veas si tu gasto se mantiene por debajo.</string>
     <string name="flex_monthly_history">Historial mensual</string>
     <string name="flex_history_empty">Tu patrimonio al cierre del mes aparecerá aquí cuando termine el mes.</string>
+    <string name="category_tx_count_one">%1$d transacción</string>
+    <string name="category_tx_count_other">%1$d transacciones</string>
+    <string name="category_avg_suffix">promedio</string>
+
+    <!-- Month import (Settings → Data) -->
+    <string name="import_month">Importar transacciones de un mes</string>
+    <string name="import_month_desc">Previsualiza y añade un mes desde un archivo. No se guarda nada hasta que confirmes.</string>
+    <string name="month_import_title">Importar mes</string>
+    <string name="month_import_intro">Elige un archivo JSON mooney-month-import. Cada fila se comprueba con tus cuentas y categorías, los duplicados se resaltan y no se guarda nada hasta que confirmes la vista previa.</string>
+    <string name="month_import_choose_file">Elegir archivo</string>
+    <string name="month_import_choose_another">Elegir otro archivo</string>
+    <string name="month_import_account_label">Cuenta</string>
+    <string name="month_import_no_account">Ninguna cuenta coincide. Pon en ‘account’ del archivo el nombre de una cuenta existente.</string>
+    <string name="month_import_expenses">Gastos</string>
+    <string name="month_import_income">Ingresos</string>
+    <string name="month_import_transfers">Transferencias</string>
+    <string name="month_import_transactions">Transacciones</string>
+    <string name="month_import_rows_summary">%1$d listas · %2$d posibles duplicados · %3$d excluidas</string>
+    <string name="month_import_select_all">Seleccionar todas las listas</string>
+    <string name="month_import_select_none">Quitar selección</string>
+    <string name="month_import_possible_duplicate_of">Posible duplicado de %1$s</string>
+    <string name="month_import_excluded">Excluidas (%1$d)</string>
+    <string name="month_import_excluded_hint">Estas filas nunca se insertan.</string>
+    <string name="month_import_reason_bad_date">Fecha ilegible</string>
+    <string name="month_import_reason_outside_month">Fuera de %1$s</string>
+    <string name="month_import_reason_bad_amount">El importe debe ser mayor que cero</string>
+    <string name="month_import_reason_unknown_type">El tipo debe ser expense, income o transfer</string>
+    <string name="month_import_reason_unknown_account">Cuenta no encontrada</string>
+    <string name="month_import_reason_unknown_category">Categoría no encontrada</string>
+    <string name="month_import_reason_category_type_mismatch">El tipo de categoría no coincide</string>
+    <string name="month_import_reason_unknown_dest_account">Cuenta de destino no encontrada</string>
+    <string name="month_import_reason_missing_destination_amount">Se requiere el importe de destino para otra moneda</string>
+    <string name="month_import_existing_not_in_file">Ya en la app, no en el archivo (%1$d)</string>
+    <string name="month_import_existing_hint">Marca una fila para eliminarla al importar. No se elimina nada sin marcarlo.</string>
+    <string name="month_import_remove">Se eliminará</string>
+    <string name="month_import_cta">Importar %1$d transacciones</string>
+    <string name="month_import_cta_removals">Importar %1$d · eliminar %2$d</string>
+    <string name="month_import_confirm_title">Confirmar importación</string>
+    <string name="month_import_confirm_body">Se añadirán %1$d transacciones a %2$s para %3$s.</string>
+    <string name="month_import_confirm_removals">Se eliminarán %1$d transacciones existentes.</string>
+    <string name="month_import_import_action">Importar</string>
+    <string name="month_import_done_title">Importación completada</string>
+    <string name="month_import_done_body">%1$d añadidas · %2$d eliminadas</string>
+    <string name="month_import_done_button">Hecho</string>
+    <string name="month_import_error_bad_file">Este no es un archivo de importación mensual.</string>
+    <string name="month_import_error_version">Este archivo necesita una versión más reciente de Mooney.</string>
+    <string name="month_import_error_month">El mes del archivo debe tener el formato 2026-11.</string>
+    <string name="month_import_error_empty">El archivo no tiene transacciones.</string>
+    <string name="month_import_error_read">No se pudo leer el archivo.</string>
+    <string name="month_import_error_load">No se pudo preparar la vista previa.</string>
+    <string name="month_import_error_commit">El guardado se interrumpió. La vista previa se actualizó con lo que ahora hay en la app.</string>
 </resources>

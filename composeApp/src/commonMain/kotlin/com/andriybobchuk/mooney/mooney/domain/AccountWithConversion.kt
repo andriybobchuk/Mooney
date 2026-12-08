@@ -19,7 +19,8 @@ data class AccountWithConversion(
     val includeInNetWorth: Boolean = true,
     val isPrimaryForExpenses: Boolean = false,
     val isPrimaryForIncome: Boolean = false,
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    val licensePlate: LicensePlate? = null
 ) {
     fun toAccount(): Account = Account(
         id = id,
@@ -35,6 +36,7 @@ data class AccountWithConversion(
         includeInNetWorth = includeInNetWorth,
         isPrimaryForExpenses = isPrimaryForExpenses,
         isPrimaryForIncome = isPrimaryForIncome,
-        imagePath = imagePath
+        imagePath = imagePath,
+        licensePlate = licensePlate
     )
 }

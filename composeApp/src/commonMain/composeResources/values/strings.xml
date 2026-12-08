@@ -889,6 +889,9 @@
     <string name="asset_unrealized_loss">Loss %1$s</string>
     <string name="asset_include_in_net_worth">Include in total net worth</string>
     <string name="asset_include_in_net_worth_hint">Turn off to keep this account visible but out of the summary.</string>
+    <string name="asset_add_license_plate">Add license plate</string>
+    <string name="asset_plate_country">Plate country</string>
+    <string name="asset_plate_number">Plate number</string>
     <string name="asset_detail_purchase_price">Purchase price</string>
     <string name="asset_detail_market_value">Current market value</string>
     <string name="asset_detail_unrealized">Unrealized %1$s</string>

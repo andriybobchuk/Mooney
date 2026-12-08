@@ -18,7 +18,9 @@ fun Account.toEntity(): AccountEntity = AccountEntity(
     isPrimaryForExpenses = isPrimaryForExpenses,
     isPrimaryForIncome = isPrimaryForIncome,
     lastReconciledAt = lastReconciledAt?.toString(),
-    imagePath = imagePath
+    imagePath = imagePath,
+    plateCountry = licensePlate?.countryCode,
+    plateText = licensePlate?.text
 )
 
 fun Transaction.toEntity(): TransactionEntity = TransactionEntity(

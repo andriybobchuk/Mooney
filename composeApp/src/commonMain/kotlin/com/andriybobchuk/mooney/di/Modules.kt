@@ -24,6 +24,8 @@ import com.andriybobchuk.mooney.mooney.domain.settings.PreferencesRepository
 import com.andriybobchuk.mooney.mooney.data.settings.DataStorePreferencesRepository
 import com.andriybobchuk.mooney.core.data.preferences.PreferencesDataStoreFactory
 import com.andriybobchuk.mooney.mooney.presentation.assets.AssetsViewModel
+import com.andriybobchuk.mooney.mooney.domain.usecase.assets.DefaultPlateCountryUseCase
+import com.andriybobchuk.mooney.mooney.domain.usecase.assets.NormalizeLicensePlateUseCase
 import com.andriybobchuk.mooney.mooney.presentation.analytics.AnalyticsViewModel
 import com.andriybobchuk.mooney.mooney.presentation.exchange.ExchangeViewModel
 import com.andriybobchuk.mooney.mooney.presentation.goals.GoalsViewModel
@@ -215,6 +217,8 @@ val sharedModule = module {
 
     // Asset Use Cases
     singleOf(::ManageAssetCategoryOrderUseCase)
+    singleOf(::NormalizeLicensePlateUseCase)
+    singleOf(::DefaultPlateCountryUseCase)
     singleOf(::ManageCategoryExpansionUseCase)
     singleOf(::ManageTransactionCategoryOrderUseCase)
     single { ReviewPromptManager() }
@@ -347,7 +351,9 @@ val sharedModule = module {
             imageStorage = get(),
             catchUpNetWorthSnapshotsUseCase = get(),
             getNetWorthHistoryUseCase = get(),
-            setManualNetWorthUseCase = get()
+            setManualNetWorthUseCase = get(),
+            normalizeLicensePlateUseCase = get(),
+            defaultPlateCountryUseCase = get()
         )
     }
     // Manual registration — TransactionViewModel has too many params for `viewModelOf`.

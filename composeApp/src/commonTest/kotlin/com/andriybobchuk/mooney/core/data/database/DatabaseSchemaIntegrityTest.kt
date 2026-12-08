@@ -32,11 +32,11 @@ class DatabaseSchemaIntegrityTest {
      * the guard is the two numbers drifting apart.
      */
     @Test
-    fun `AppDatabase version is 25`() {
-        // Sourced from AppDatabase's `@Database(version = 25)` annotation
+    fun `AppDatabase version is 26`() {
+        // Sourced from AppDatabase's `@Database(version = 26)` annotation
         // by way of a static const — if the annotation is bumped, this
         // test file is where the test author lands to update the check.
-        assertEquals(25, EXPECTED_VERSION)
+        assertEquals(26, EXPECTED_VERSION)
     }
 
     /**
@@ -110,7 +110,7 @@ class DatabaseSchemaIntegrityTest {
 
     companion object {
         /** Must be bumped in lockstep with `@Database(version = ?)` on [AppDatabase]. */
-        private const val EXPECTED_VERSION = 25
+        private const val EXPECTED_VERSION = 26
 
         /** Must be bumped in lockstep with `@Database(entities = […])` on [AppDatabase]. */
         private const val EXPECTED_ENTITY_COUNT = 14

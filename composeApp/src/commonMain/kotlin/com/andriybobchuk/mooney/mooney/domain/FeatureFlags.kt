@@ -21,6 +21,15 @@ object FeatureFlags {
         get() = GOALS_ENABLED_BASE &&
             com.andriybobchuk.mooney.core.data.category.RemoteConfigKeys.goalsEnabled()
     const val exchangeEnabled = false
+
+    /**
+     * User-attached photos on Vehicle / Real Estate accounts (hero header +
+     * "add photo" button on the detail sheet). Parked behind this flag while
+     * vehicles render a locally-drawn license plate instead. The storage,
+     * picker and `imagePath` column all stay in place so flipping this back
+     * on restores any photo a user already attached.
+     */
+    const val accountImagesEnabled = false
     const val analyticsEnabled = true
     const val exportImportEnabled = true
 

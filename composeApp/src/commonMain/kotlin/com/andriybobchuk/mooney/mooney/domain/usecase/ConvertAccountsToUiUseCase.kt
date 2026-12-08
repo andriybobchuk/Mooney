@@ -30,7 +30,8 @@ class ConvertAccountsToUiUseCase(
                     includeInNetWorth = account.includeInNetWorth,
                     isPrimaryForExpenses = account.isPrimaryForExpenses,
                     isPrimaryForIncome = account.isPrimaryForIncome,
-                    imagePath = account.imagePath
+                    imagePath = account.imagePath,
+                    licensePlate = account.licensePlate
                 )
             } else {
                 account?.let {
@@ -52,7 +53,8 @@ class ConvertAccountsToUiUseCase(
                         includeInNetWorth = account.includeInNetWorth,
                         isPrimaryForExpenses = account.isPrimaryForExpenses,
                         isPrimaryForIncome = account.isPrimaryForIncome,
-                        imagePath = account.imagePath
+                        imagePath = account.imagePath,
+                        licensePlate = account.licensePlate
                     )
                 }
             }

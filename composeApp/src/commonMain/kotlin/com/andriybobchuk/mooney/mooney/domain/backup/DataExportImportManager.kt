@@ -82,7 +82,11 @@ class DataExportImportManager(
         val lastReconciledAt: String? = null,
         // v8 — attached photo path (Vehicle / Real Estate hero header).
         // Null for pre-v8 exports and for any account without a photo.
-        val imagePath: String? = null
+        val imagePath: String? = null,
+        // v9 — vehicle license plate. Null for pre-v9 exports and for any
+        // account that isn't a vehicle with a plate.
+        val plateCountry: String? = null,
+        val plateText: String? = null
     )
 
     @Serializable
@@ -320,7 +324,9 @@ class DataExportImportManager(
                         isPrimaryForExpenses = acc.isPrimaryForExpenses,
                         isPrimaryForIncome = acc.isPrimaryForIncome,
                         lastReconciledAt = acc.lastReconciledAt,
-                        imagePath = acc.imagePath
+                        imagePath = acc.imagePath,
+                        plateCountry = acc.plateCountry,
+                        plateText = acc.plateText
                     )
                 )
                 counts = counts.copy(accounts = counts.accounts + 1)
@@ -501,7 +507,9 @@ class DataExportImportManager(
         isPrimaryForExpenses = isPrimaryForExpenses,
         isPrimaryForIncome = isPrimaryForIncome,
         lastReconciledAt = lastReconciledAt,
-        imagePath = imagePath
+        imagePath = imagePath,
+        plateCountry = plateCountry,
+        plateText = plateText
     )
 
     private fun GoalEntity.toExport() = GoalExport(
@@ -620,6 +628,6 @@ class DataExportImportManager(
         // correct behavior.
         // Bumped to v6 for the addedByAutomation flag on TransactionExport.
         // v5 exports import cleanly because the field has a Boolean default.
-        const val CURRENT_EXPORT_VERSION = 8
+        const val CURRENT_EXPORT_VERSION = 9
     }
 }

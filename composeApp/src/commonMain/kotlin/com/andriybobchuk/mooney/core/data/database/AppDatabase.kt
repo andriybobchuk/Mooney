@@ -21,7 +21,7 @@ import androidx.room.RoomDatabase
         MerchantCategoryHistoryEntity::class,
         NetWorthSnapshotEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true
 )
 @ConstructedBy(AppDatabaseConstructor::class)

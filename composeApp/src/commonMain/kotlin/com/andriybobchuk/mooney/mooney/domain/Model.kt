@@ -104,7 +104,21 @@ data class Account(
     val lastReconciledAt: kotlinx.datetime.Instant? = null,
     /** Absolute path to a user-attached photo (Vehicle / Real Estate hero
      *  header). Null = no image. Managed by ImageStorage. */
-    val imagePath: String? = null
+    val imagePath: String? = null,
+    /** Optional registration plate for Vehicle accounts. Rendered locally as
+     *  a country-styled plate on the detail sheet and list row. Null for
+     *  every non-vehicle account and for vehicles without a plate. */
+    val licensePlate: LicensePlate? = null
+)
+
+/**
+ * A vehicle registration plate. [countryCode] is an ISO 3166-1 alpha-2 code
+ * ("PL", "DE", ...) that picks the visual style; [text] is the plate string
+ * exactly as the user wants it shown, already upper-cased and trimmed.
+ */
+data class LicensePlate(
+    val countryCode: String,
+    val text: String
 )
 
 data class UserCurrency(

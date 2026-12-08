@@ -63,7 +63,9 @@ class AssetsViewModel(
     private val imageStorage: com.andriybobchuk.mooney.core.data.ImageStorage,
     private val catchUpNetWorthSnapshotsUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.networth.CatchUpNetWorthSnapshotsUseCase,
     private val getNetWorthHistoryUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.networth.GetNetWorthHistoryUseCase,
-    private val setManualNetWorthUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.networth.SetManualNetWorthUseCase
+    private val setManualNetWorthUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.networth.SetManualNetWorthUseCase,
+    private val normalizeLicensePlateUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.assets.NormalizeLicensePlateUseCase,
+    private val defaultPlateCountryUseCase: com.andriybobchuk.mooney.mooney.domain.usecase.assets.DefaultPlateCountryUseCase
 ) : ViewModel() {
 
     private var observeAccountsJob: Job? = null
@@ -400,6 +402,9 @@ class AssetsViewModel(
         }
     }
 
+    /** Country the "Add license plate" form opens on, derived from the base currency. */
+    fun defaultPlateCountry(): String = defaultPlateCountryUseCase(GlobalConfig.baseCurrency)
+
     fun upsertAsset(
         id: Int,
         title: String,
@@ -411,7 +416,8 @@ class AssetsViewModel(
         currentMarketValue: Double? = null,
         includeInNetWorth: Boolean = true,
         isPrimaryForExpenses: Boolean = false,
-        isPrimaryForIncome: Boolean = false
+        isPrimaryForIncome: Boolean = false,
+        licensePlate: com.andriybobchuk.mooney.mooney.domain.LicensePlate? = null
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             // Gate: check account limit for new accounts (id == 0 means new)
@@ -456,7 +462,15 @@ class AssetsViewModel(
                 isPrimaryForExpenses = isPrimaryForExpenses,
                 isPrimaryForIncome = isPrimaryForIncome,
                 lastReconciledAt = existing?.lastReconciledAt,
-                imagePath = existing?.imagePath
+                imagePath = existing?.imagePath,
+                // Plates only make sense on vehicles; the form passes the raw
+                // toggle+text and we normalize (trim/uppercase/cap) here so
+                // the same rules apply whatever screen saves an account.
+                licensePlate = if (assetCategoryId == "VEHICLE") {
+                    normalizeLicensePlateUseCase(licensePlate?.countryCode, licensePlate?.text)
+                } else {
+                    null
+                }
             )
 
             // Single-primary-per-role invariant. If this account is being

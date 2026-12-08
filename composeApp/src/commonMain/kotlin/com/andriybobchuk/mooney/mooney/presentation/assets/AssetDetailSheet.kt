@@ -130,8 +130,9 @@ fun AssetDetailSheet(
                 // Vehicle plate sits directly above the title, start-aligned
                 // with it — a compact identifier, not a hero image.
                 if (heroPlate != null) {
-                    LicensePlateView(plate = heroPlate, modifier = Modifier.height(32.dp))
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
+                    LicensePlateView(plate = heroPlate, modifier = Modifier.height(40.dp))
+                    Spacer(Modifier.height(12.dp))
                 }
                 Text(
                     text = asset.title,

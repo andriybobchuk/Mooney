@@ -118,6 +118,23 @@ fun AssetDetailSheet(
             )
         }
 
+        // ---- VEHICLE PLATE ----
+        // Centered above the title block, drawn straight on the sheet (no
+        // panel behind it). Width-driven so it scales with the phone.
+        if (heroPlate != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 40.dp, end = 40.dp, top = 36.dp, bottom = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                LicensePlateView(
+                    plate = heroPlate,
+                    modifier = Modifier.widthIn(max = 300.dp).fillMaxWidth()
+                )
+            }
+        }
+
         // ---- TITLE / CATEGORY / AMOUNT ----
         // Tight stack below the image (or at the sheet top when there's no
         // image). The compact spacing closes the gap to the action buttons
@@ -127,13 +144,6 @@ fun AssetDetailSheet(
             verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                // Vehicle plate sits directly above the title, start-aligned
-                // with it — a compact identifier, not a hero image.
-                if (heroPlate != null) {
-                    Spacer(Modifier.height(24.dp))
-                    LicensePlateView(plate = heroPlate, modifier = Modifier.height(40.dp))
-                    Spacer(Modifier.height(16.dp))
-                }
                 Text(
                     text = asset.title,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),

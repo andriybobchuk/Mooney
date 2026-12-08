@@ -25,7 +25,6 @@ import com.andriybobchuk.mooney.mooney.data.CategoryLocalization
 import com.andriybobchuk.mooney.mooney.domain.AccountWithConversion
 import com.andriybobchuk.mooney.mooney.domain.Currency
 import com.andriybobchuk.mooney.mooney.domain.FeatureFlags
-import com.andriybobchuk.mooney.mooney.domain.LicensePlate
 import com.andriybobchuk.mooney.mooney.domain.HistoricalRate
 import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 import mooney.composeapp.generated.resources.Res
@@ -118,9 +117,6 @@ fun AssetDetailSheet(
                 onRemoveImage = onRemoveImage
             )
         }
-        if (heroPlate != null) {
-            PlateHero(plate = heroPlate)
-        }
 
         // ---- TITLE / CATEGORY / AMOUNT ----
         // Tight stack below the image (or at the sheet top when there's no
@@ -131,6 +127,13 @@ fun AssetDetailSheet(
             verticalAlignment = Alignment.Top
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                // Vehicle plate sits directly above the title, start-aligned
+                // with it — a compact identifier, not a hero image.
+                if (heroPlate != null) {
+                    Spacer(Modifier.height(24.dp))
+                    LicensePlateView(plate = heroPlate, modifier = Modifier.height(40.dp))
+                    Spacer(Modifier.height(16.dp))
+                }
                 Text(
                     text = asset.title,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -310,26 +313,6 @@ fun AssetDetailSheet(
 
         Spacer(Modifier.height(16.dp))
         } // end: inner Column (bottom-pad-20)
-    }
-}
-
-/**
- * Vehicle hero: the registration plate drawn large on a soft panel. Sits
- * inside the normal sheet padding (the drag handle stays), unlike the photo
- * hero which bleeds to the top edge.
- */
-@Composable
-private fun PlateHero(plate: LicensePlate) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-            .padding(horizontal = 24.dp, vertical = 22.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        LicensePlateView(plate = plate, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth())
     }
 }
 

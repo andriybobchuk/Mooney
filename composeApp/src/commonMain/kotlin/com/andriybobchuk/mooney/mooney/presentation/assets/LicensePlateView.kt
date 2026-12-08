@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,26 +18,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import com.andriybobchuk.mooney.mooney.domain.LicensePlate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import mooney.composeapp.generated.resources.Res
+import mooney.composeapp.generated.resources.din1451_mittelschrift
+import org.jetbrains.compose.resources.Font
 
 /**
  * Countries the plate picker offers, in display order. Any ISO code outside
@@ -105,7 +114,7 @@ private fun plainPlate(text: Color, background: Color = PLATE_WHITE, ratio: Floa
 
 @Suppress("CyclomaticComplexMethod")
 private fun plateStyle(countryCode: String): PlateStyle = when (countryCode) {
-    "PL" -> euPlate("PL", PlateEmblem.Flag(listOf(Color.White, Color(0xFFDC143C))))
+    "PL" -> euPlate("PL", PlateEmblem.EuStars)
     "UA" -> euPlate("UA", PlateEmblem.Flag(listOf(Color(0xFF0057B7), Color(0xFFFFD700))))
     "NO" -> euPlate("N", PlateEmblem.Flag(listOf(Color(0xFFBA0C2F), Color.White, Color(0xFF00205B))))
     "DE" -> euPlate("D", PlateEmblem.EuStars)
@@ -137,6 +146,10 @@ fun LicensePlateView(
 ) {
     val style = remember(plate.countryCode) { plateStyle(plate.countryCode) }
     val density = LocalDensity.current
+    // DIN 1451 Mittelschrift (OFL) — the typeface Polish, German and most
+    // EU plates are cut from. Bundled so the plate looks right offline on
+    // both platforms.
+    val plateFont = FontFamily(Font(Res.font.din1451_mittelschrift, FontWeight.Normal))
     BoxWithConstraints(modifier = modifier.aspectRatio(style.aspectRatio)) {
         val h = maxHeight
         val w = maxWidth
@@ -147,7 +160,7 @@ fun LicensePlateView(
         val available = w - bandWidth - horizontalPad * 2
         // Fill ~60% of the height, but shrink so long plates still fit.
         val charCount = plate.text.length.coerceAtLeast(1)
-        val fontDp = minOf(h * 0.6f, available / (charCount * 0.72f))
+        val fontDp = minOf(h * 0.66f, available / (charCount * 0.6f))
         val fontSp = with(density) { fontDp.toSp() }
         val showBandDetail = h >= 22.dp
 
@@ -181,9 +194,9 @@ fun LicensePlateView(
                         Text(
                             text = style.bandCode,
                             color = Color.White,
-                            fontSize = with(density) { (h * 0.19f).toSp() },
-                            lineHeight = with(density) { (h * 0.21f).toSp() },
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = with(density) { (h * 0.2f).toSp() },
+                            lineHeight = with(density) { (h * 0.22f).toSp() },
+                            fontFamily = plateFont,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Clip
@@ -203,9 +216,8 @@ fun LicensePlateView(
                     color = style.text,
                     fontSize = fontSp,
                     lineHeight = fontSp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = MaterialTheme.typography.displaySmall.fontFamily,
-                    letterSpacing = fontSp * 0.06f,
+                    fontFamily = plateFont,
+                    letterSpacing = fontSp * 0.04f,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Clip
@@ -251,62 +263,58 @@ private fun FlagStripes(width: Dp, height: Dp, stripes: List<Color>) {
 }
 
 /**
- * Horizontal strip of country chips for the "Add license plate" form. Each
- * chip shows the flag emoji + ISO code; the selected one is filled.
+ * Country selector for the "Add license plate" form: a selector row in the
+ * same style as the Category / Currency rows that opens a dropdown of ISO
+ * codes. Codes only — no names, no flags — so it reads like the band on
+ * the plate itself.
  */
 @Composable
-fun PlateCountryPicker(
+fun PlateCountryDropdown(
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        SUPPORTED_PLATE_COUNTRIES.forEach { code ->
-            val isSelected = code == selected
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    .border(
-                        1.dp,
-                        if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        RoundedCornerShape(10.dp)
-                    )
-                    .clickable { onSelect(code) }
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = "${countryFlagEmoji(code)} $code",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable { expanded = true }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = selected,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = androidx.compose.material.icons.Icons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            SUPPORTED_PLATE_COUNTRIES.forEach { code ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = code,
+                            fontWeight = if (code == selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    },
+                    onClick = {
+                        onSelect(code)
+                        expanded = false
+                    }
                 )
             }
         }
     }
 }
-
-/** ISO 3166-1 alpha-2 → regional-indicator flag emoji, built from surrogate pairs (common-code safe). */
-internal fun countryFlagEmoji(code: String): String {
-    val sb = StringBuilder()
-    code.uppercase().forEach { c ->
-        if (c !in 'A'..'Z') return@forEach
-        val codePoint = REGIONAL_INDICATOR_A + (c - 'A')
-        val offset = codePoint - SUPPLEMENTARY_BASE
-        sb.append((HIGH_SURROGATE_BASE + (offset shr 10)).toChar())
-        sb.append((LOW_SURROGATE_BASE + (offset and 0x3FF)).toChar())
-    }
-    return sb.toString()
-}
-
-private const val REGIONAL_INDICATOR_A = 0x1F1E6
-private const val SUPPLEMENTARY_BASE = 0x10000
-private const val HIGH_SURROGATE_BASE = 0xD800
-private const val LOW_SURROGATE_BASE = 0xDC00

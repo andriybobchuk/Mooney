@@ -125,7 +125,7 @@ fun AssetDetailSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 40.dp, end = 40.dp, top = 24.dp),
+                    .padding(start = 40.dp, end = 40.dp, top = 36.dp, bottom = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 LicensePlateView(

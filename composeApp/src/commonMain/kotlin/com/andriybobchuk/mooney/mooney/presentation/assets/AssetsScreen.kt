@@ -992,15 +992,6 @@ private fun AssetCard(
                             }
                         }
 
-                        // Vehicle plate — a mini rendering of the real plate
-                        // under the title. Reads as "that's my car" faster
-                        // than any emoji could.
-                        val rowPlate = asset.licensePlate
-                        if (asset.assetCategoryId == "VEHICLE" && rowPlate != null) {
-                            Spacer(Modifier.height(4.dp))
-                            LicensePlateView(plate = rowPlate, modifier = Modifier.height(18.dp))
-                        }
-
                         // Primary badge on its own line. The label now
                         // reflects which role(s) this account is primary for
                         // (Expense-only, Income-only, or both = "Primary
@@ -1323,54 +1314,6 @@ private fun AssetSheet(
             )
         }
 
-        if (isVehicle) {
-            Spacer(Modifier.height(8.dp))
-            CompactToggleRow(
-                label = stringResource(Res.string.asset_add_license_plate),
-                checked = plateEnabled,
-                onCheckedChange = { plateEnabled = it }
-            )
-            if (plateEnabled) {
-                Text(
-                    text = stringResource(Res.string.asset_plate_country),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
-                )
-                PlateCountryPicker(
-                    selected = plateCountry,
-                    onSelect = { plateCountry = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                MooneyTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = plateText,
-                    onValueChange = { raw ->
-                        val next = raw.uppercase()
-                        if (next.length <= PLATE_TEXT_MAX_LENGTH) plateText = next
-                    },
-                    label = stringResource(Res.string.asset_plate_number),
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        capitalization = KeyboardCapitalization.Characters,
-                        keyboardType = KeyboardType.Ascii
-                    ),
-                    singleLine = true
-                )
-                // Live preview so the user sees exactly what the asset row
-                // and detail sheet will show before saving.
-                if (plateText.isNotBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        LicensePlateView(
-                            plate = LicensePlate(countryCode = plateCountry, text = plateText.trim()),
-                            modifier = Modifier.height(52.dp)
-                        )
-                    }
-                }
-            }
-        }
-
         Spacer(Modifier.height(12.dp))
 
         // Category selector row
@@ -1392,6 +1335,54 @@ private fun AssetSheet(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
+        }
+
+        // License plate (Vehicle only) — sits right under the asset type so
+        // the "this is a car" decision and its plate read as one step.
+        if (isVehicle) {
+            Spacer(Modifier.height(4.dp))
+            CompactToggleRow(
+                label = stringResource(Res.string.asset_add_license_plate),
+                checked = plateEnabled,
+                onCheckedChange = { plateEnabled = it }
+            )
+            if (plateEnabled) {
+                Text(
+                    text = stringResource(Res.string.asset_plate_country),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+                )
+                PlateCountryDropdown(
+                    selected = plateCountry,
+                    onSelect = { plateCountry = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                MooneyTextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    value = plateText,
+                    onValueChange = { raw ->
+                        val next = raw.uppercase()
+                        if (next.length <= PLATE_TEXT_MAX_LENGTH) plateText = next
+                    },
+                    label = stringResource(Res.string.asset_plate_number),
+                    keyboardOptions = KeyboardOptions.Default.copy(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii
+                    ),
+                    singleLine = true
+                )
+                // Live preview so the user sees exactly what the detail
+                // sheet will show before saving.
+                if (plateText.isNotBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    LicensePlateView(
+                        plate = LicensePlate(countryCode = plateCountry, text = plateText.trim()),
+                        modifier = Modifier.height(40.dp)
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(12.dp))

@@ -127,11 +127,12 @@ jobs:
     # The marker lives in the merge-commit message that /ship writes when
     # merging dev → master, so it's visible on `github.event.head_commit`.
     if: github.ref == 'refs/heads/master' && github.event_name == 'push' && !contains(github.event.head_commit.message, '[android-only]')
-    # 45 min — the 26.07.02 release hit the 30-min cap during Kotlin/Native
+    # 60 min — the 26.07.02 release hit the 30-min cap during Kotlin/Native
     # framework compile (~27 min alone), leaving no time for xcodebuild +
-    # upload. Bumped so the Firebase-pods + KMP framework combo has room to
-    # breathe on a cold cache.
-    timeout-minutes: 45
+    # upload; 26.12.03 hit 45 min while the K/N link thrashed GC before OOM.
+    # Bumped so the Firebase-pods + KMP framework combo has room to breathe
+    # on a cold cache.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -141,6 +142,18 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+
+      # The macOS runner has ~7 GB RAM. Shrink the Gradle + Kotlin daemons so
+      # the Kotlin/Native compiler (kotlin.native.jvmArgs, 5G) has room: the
+      # 26.12.03 release OOM'd ("Java heap space") during the framework link.
+      - name: Tune JVM heaps for the iOS build
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          org.gradle.jvmargs=-Xmx2048M -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx2048M
+          kotlin.native.jvmArgs=-Xmx5G
+          PROPS
 
       - name: Generate Secrets.kt
         run: |

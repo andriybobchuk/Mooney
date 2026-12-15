@@ -759,52 +759,48 @@ fun EnhancedMetricCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                metric.subtitle?.let {
+                // Baseline line: "vs 12M avg · 12,345 zł". The absolute
+                // matters as much as the pill — +40% against a 12k average
+                // is a different story than +40% against 43 zł.
+                metric.averageValueFormatted?.let { avg ->
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = localizedMetricSubtitle(it),
+                        text = stringResource(
+                            Res.string.analytics_vs_trailing_avg,
+                            metric.averageMonthCount.toString(),
+                            avg
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // Trend pill + "vs. last month" absolute value.
-            //
-            // We show the pill on line 1 and the last-month absolute below.
-            // The absolute matters a lot to users: a +40% pill on a
-            // "Compared to 12.574 zł" month tells a very different story
-            // than +40% on "Compared to 43 zł". Kept small + muted so the
-            // primary card value stays visually dominant.
-            if (metric.trendPercentage != 0.0 || metric.previousValueFormatted != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    if (metric.trendPercentage != 0.0) {
-                        val isPositive = metric.trendPercentage > 0
-                        val trendColor = if (isPositive) Color(0xFF16A34A) else Color(0xFFDC2626)
-                        val pillBg = if (isPositive) Color(0xFF16A34A).copy(alpha = 0.10f) else Color(0xFFDC2626).copy(alpha = 0.10f)
-                        val sign = if (isPositive) "+" else ""
-                        val value = kotlin.math.round(metric.trendPercentage * 10) / 10
+            // Delta pill vs. the trailing average. Tint follows what the
+            // delta MEANS, not its sign: more revenue is green, more
+            // expenses is red. Hidden while there is no baseline at all.
+            if (metric.averageValueFormatted != null) {
+                val delta = metric.trendPercentage
+                val isGood = if (metric.higherIsBetter) delta >= 0 else delta <= 0
+                val neutral = kotlin.math.abs(delta) < 0.05
+                val trendColor = when {
+                    neutral -> MaterialTheme.colorScheme.onSurfaceVariant
+                    isGood -> Color(0xFF16A34A)
+                    else -> Color(0xFFDC2626)
+                }
+                val sign = if (delta > 0) "+" else ""
+                val value = kotlin.math.round(delta * 10) / 10
 
-                        Box(
-                            modifier = Modifier
-                                .background(pillBg, RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = "$sign$value%",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = trendColor
-                            )
-                        }
-                    }
-                    metric.previousValueFormatted?.let { prev ->
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = stringResource(Res.string.analytics_compared_to_last_month, prev),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .background(trendColor.copy(alpha = 0.10f), RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "$sign$value%",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = trendColor
+                    )
                 }
             }
         }
@@ -1803,17 +1799,6 @@ private fun localizedMetricTitle(rawTitle: String): String = when (rawTitle) {
 }
 
 @Composable
-private fun localizedMetricSubtitle(rawSubtitle: String): String {
-    val pctOfRevenuePrefix = "pct_of_revenue:"
-    return if (rawSubtitle.startsWith(pctOfRevenuePrefix)) {
-        stringResource(Res.string.pct_of_revenue, rawSubtitle.removePrefix(pctOfRevenuePrefix))
-    } else {
-        rawSubtitle
-    }
-}
-
-
-@Composable
 private fun AnalyticsRequestCard(onClick: () -> Unit) {
     // Same shape, surface tint, padding and inner layout as EnhancedMetricCard
     // so it visually slots in alongside the Revenue / Expenses / Net Income
@@ -1896,12 +1881,23 @@ private fun TxDrilldownRow(transaction: com.andriybobchuk.mooney.mooney.domain.T
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = "${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Wallet-automation placeholder stored without an amount — label it
+        // instead of printing a "0.00" that looks like a broken entry.
+        if (transaction.isAmountMissing) {
+            Text(
+                text = stringResource(Res.string.upkeep_amount_missing),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error
+            )
+        } else {
+            Text(
+                text = "${transaction.amount.formatWithCommas()} ${transaction.account.currency.symbol}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 

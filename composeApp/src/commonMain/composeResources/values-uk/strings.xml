@@ -350,7 +350,7 @@
     <!-- Заголовки -->
     <string name="goals_title">Цілі</string>
     <string name="analytics_title">Аналітика</string>
-    <string name="analytics_compared_to_last_month">пред. міс.: %1$s</string>
+    <string name="analytics_vs_trailing_avg">vs сер. за %1$s міс. · %2$s</string>
     <string name="net_income_title">Чистий дохід</string>
     <string name="net_worth_title">Чистий капітал</string>
 
@@ -478,7 +478,6 @@
     <string name="period_lifetime">За весь час</string>
 
     <!-- Метрика -->
-    <string name="pct_of_revenue">%1$s% доходу</string>
 
     <!-- Переказ -->
     <string name="transfer_from_to">%1$s → %2$s</string>
@@ -811,6 +810,9 @@
     <string name="spending_goal_hint">Намалюємо горизонтальну лінію на графіку, щоб ви бачили, чи вкладаєтеся в бюджет.</string>
     <string name="flex_monthly_history">Місячна історія</string>
     <string name="flex_history_empty">Ваш капітал на кінець місяця з\'явиться тут, коли місяць завершиться.</string>
+    <string name="flex_view_total">Разом</string>
+    <string name="flex_view_liquid">Ліквідний</string>
+    <string name="flex_liquid_hint">Ліквідний = без нерухомості та транспорту</string>
     <string name="category_tx_count_one">%1$d транзакція</string>
     <string name="category_tx_count_other">%1$d транзакцій</string>
     <string name="category_avg_suffix">у середньому</string>

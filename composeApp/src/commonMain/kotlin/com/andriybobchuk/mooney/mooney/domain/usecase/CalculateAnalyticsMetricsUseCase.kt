@@ -3,9 +3,16 @@ package com.andriybobchuk.mooney.mooney.domain.usecase
 import com.andriybobchuk.mooney.mooney.domain.AnalyticsMetric
 import com.andriybobchuk.mooney.mooney.domain.Currency
 import com.andriybobchuk.mooney.mooney.domain.ExchangeRates
+import com.andriybobchuk.mooney.mooney.domain.TrailingAverage
 import com.andriybobchuk.mooney.mooney.domain.Transaction
 import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 
+/**
+ * Builds the four headline cards (Revenue, Taxes, Expenses, Net Income)
+ * for the selected month. Each is compared against the trailing per-month
+ * average in [baseline] rather than against the previous month alone — a
+ * single odd month (bonus, car repair) no longer swings every pill.
+ */
 class CalculateAnalyticsMetricsUseCase(
     private val calculateTaxesUseCase: CalculateTaxesUseCase
 ) {
@@ -13,90 +20,76 @@ class CalculateAnalyticsMetricsUseCase(
         currentRevenue: Double,
         currentExpenses: Double,
         currentTransactions: List<Transaction>,
-        previousRevenue: Double,
-        previousExpenses: Double,
-        previousTransactions: List<Transaction>,
+        baseline: TrailingAverage?,
         baseCurrency: Currency,
         exchangeRates: ExchangeRates
     ): List<AnalyticsMetric> {
         val currentTaxes = calculateTaxesUseCase(currentTransactions, baseCurrency, exchangeRates)
-        val previousTaxes = calculateTaxesUseCase(previousTransactions, baseCurrency, exchangeRates)
-
         val currentNetIncome = currentRevenue - currentTaxes - currentExpenses
-        val previousNetIncome = previousRevenue - previousTaxes - previousExpenses
 
         return listOf(
             buildMetric(
                 title = "Revenue", // allow-hardcoded (internal key, UI maps to Res.string.revenue_title)
                 current = currentRevenue,
-                previous = previousRevenue,
+                average = baseline?.revenue,
+                monthCount = baseline?.monthCount ?: 0,
                 baseCurrency = baseCurrency,
                 color = 0xFF4CAF50,
-                revenueForSubtitle = null
+                higherIsBetter = true
             ),
             buildMetric(
                 title = "Taxes",
                 current = currentTaxes,
-                previous = previousTaxes,
+                average = baseline?.taxes,
+                monthCount = baseline?.monthCount ?: 0,
                 baseCurrency = baseCurrency,
                 color = 0xFFFF9800,
-                revenueForSubtitle = currentRevenue
+                higherIsBetter = false
             ),
             buildMetric(
                 title = "Expenses", // allow-hardcoded (internal key)
                 current = currentExpenses,
-                previous = previousExpenses,
+                average = baseline?.expenses,
+                monthCount = baseline?.monthCount ?: 0,
                 baseCurrency = baseCurrency,
                 color = 0xFFF44336,
-                revenueForSubtitle = currentRevenue
+                higherIsBetter = false
             ),
             buildMetric(
                 title = "Net Income", // allow-hardcoded (internal key)
                 current = currentNetIncome,
-                previous = previousNetIncome,
+                average = baseline?.netIncome,
+                monthCount = baseline?.monthCount ?: 0,
                 baseCurrency = baseCurrency,
                 color = 0xFF2196F3,
-                revenueForSubtitle = currentRevenue
+                higherIsBetter = true
             )
         )
     }
 
+    @Suppress("LongParameterList")
     private fun buildMetric(
         title: String,
         current: Double,
-        previous: Double,
+        average: Double?,
+        monthCount: Int,
         baseCurrency: Currency,
         color: Long,
-        revenueForSubtitle: Double?
+        higherIsBetter: Boolean
     ): AnalyticsMetric {
-        val trendPercentage = if (previous != 0.0) ((current - previous) / previous) * 100 else 0.0
-        val subtitle = if (revenueForSubtitle != null && revenueForSubtitle > 0) {
-            "pct_of_revenue:${percentage(current, revenueForSubtitle)}"
-        } else if (revenueForSubtitle != null) {
-            "–"
-        } else {
-            null
-        }
-
-        // Pre-format the last-month value so the composable renders a plain
-        // string. We only surface it when there was actually SOMETHING last
-        // month — a "Compared to $0" line reads as a bug even when the delta
-        // is meaningfully +∞ (fresh user's very first month).
-        val previousValueFormatted = if (previous != 0.0) {
-            "${previous.formatWithCommas()} ${baseCurrency.symbol}"
-        } else null
-
+        // A zero average is not a usable baseline (first ever month of
+        // taxes, say) — hide the comparison rather than print "+∞%".
+        val hasBaseline = average != null && average != 0.0
+        val trendPercentage = if (hasBaseline) ((current - average) / kotlin.math.abs(average)) * 100 else 0.0
         return AnalyticsMetric(
             title = title,
             value = "${current.formatWithCommas()} ${baseCurrency.symbol}",
-            subtitle = subtitle,
             color = color,
             trendPercentage = trendPercentage,
             isClickable = true,
-            previousValueFormatted = previousValueFormatted
+            averageValueFormatted = if (hasBaseline) "${average.formatWithCommas()} ${baseCurrency.symbol}" else null,
+            averageMonthCount = if (hasBaseline) monthCount else 0,
+            higherIsBetter = higherIsBetter
         )
     }
-
-    private fun percentage(part: Double, total: Double): String =
-        if (total == 0.0) "–" else (part / total * 100).formatWithCommas()
 }

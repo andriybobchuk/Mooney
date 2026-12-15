@@ -15,6 +15,7 @@ import com.andriybobchuk.mooney.core.analytics.AnalyticsTracker
 import com.andriybobchuk.mooney.mooney.domain.usecase.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -107,6 +108,7 @@ class AnalyticsViewModel(
     private val calculateSubcategoriesUseCase: CalculateSubcategoriesUseCase,
     private val currencyManagerUseCase: CurrencyManagerUseCase,
     private val calculateAnalyticsMetricsUseCase: CalculateAnalyticsMetricsUseCase,
+    private val calculateTrailingAverageUseCase: CalculateTrailingAverageUseCase,
     private val loadHistoricalAnalyticsUseCase: LoadHistoricalAnalyticsUseCase,
     private val loadCategoriesForSheetTypeUseCase: LoadCategoriesForSheetTypeUseCase,
     private val calculateTotalBudgetUseCase: CalculateTotalBudgetUseCase,
@@ -145,6 +147,34 @@ class AnalyticsViewModel(
         observeNetWorth()
         observeCategoryChanges()
         observeMonthlyTransactionCounts()
+        observeTransactionChanges()
+    }
+
+    /**
+     * Re-derive the selected month's metrics and the open breakdown list
+     * whenever the ledger itself changes. Without this, a transaction
+     * re-categorised (or deleted / amended) from the edit sheet while this
+     * ViewModel is alive kept showing under its OLD category on the
+     * Expenses breakdown until the user happened to switch month — the
+     * ledger observer above only refreshed counts and the charts.
+     *
+     * `drop(1)` skips the snapshot that is current when the ViewModel is
+     * built: `init` already loads from it. `distinctUntilChanged` means a
+     * cache tick caused by an account or category write (which re-emits
+     * the same transactions) does not trigger a redundant pass.
+     */
+    private fun observeTransactionChanges() {
+        appDataCache.snapshot
+            .map { it.transactions }
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach {
+                loadMetricsForMonth(_state.value.selectedMonth)
+                _state.value.lastLoadedSheetType?.let { loadCategoriesForSheetType(it) }
+                val deselected = _state.value.deselectedCategoryIds
+                if (deselected.isNotEmpty()) recomputeMonthlyDeductions(deselected)
+            }
+            .launchIn(viewModelScope)
     }
 
     /**
@@ -310,17 +340,20 @@ class AnalyticsViewModel(
                     )
                 }
 
-                val previousMonth = month.previousMonth()
-                val previousStart = previousMonth.firstDay()
-                val previousEnd = previousMonth.firstDayOfNextMonth()
-                val previousAnalytics = calculateMonthlyAnalyticsUseCase(previousStart, previousEnd, baseCurrency)
+                // Baseline = per-month average of the 12 months BEFORE the
+                // selected one (months with no transactions excluded), so a
+                // single odd month can't swing every card the way the old
+                // previous-month comparison did.
+                val trailingMonths = loadHistoricalAnalyticsUseCase(
+                    anchorMonth = month.previousMonth(),
+                    monthCount = TRAILING_AVERAGE_MONTHS,
+                    baseCurrency = baseCurrency
+                )
                 val metrics = calculateAnalyticsMetricsUseCase(
                     currentRevenue = analyticsResult.totalRevenue,
                     currentExpenses = analyticsResult.totalExpenses,
                     currentTransactions = analyticsResult.transactions,
-                    previousRevenue = previousAnalytics.totalRevenue,
-                    previousExpenses = previousAnalytics.totalExpenses,
-                    previousTransactions = previousAnalytics.transactions,
+                    baseline = calculateTrailingAverageUseCase(trailingMonths),
                     baseCurrency = baseCurrency,
                     exchangeRates = exchangeRates
                 )
@@ -376,6 +409,7 @@ class AnalyticsViewModel(
 
     private companion object {
         const val LIFETIME_MONTHS = 60
+        const val TRAILING_AVERAGE_MONTHS = 12
     }
 
     fun onCategoryClicked(category: Category) {

@@ -1,13 +1,15 @@
 package com.andriybobchuk.mooney.domain.usecase
 
 import com.andriybobchuk.mooney.mooney.domain.Currency
+import com.andriybobchuk.mooney.mooney.domain.TrailingAverage
+import com.andriybobchuk.mooney.mooney.domain.Transaction
 import com.andriybobchuk.mooney.mooney.domain.usecase.CalculateAnalyticsMetricsUseCase
 import com.andriybobchuk.mooney.mooney.domain.usecase.CalculateTaxesUseCase
 import com.andriybobchuk.mooney.testutil.TestFixtures
-import kotlinx.coroutines.test.runTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CalculateAnalyticsMetricsUseCaseTest {
@@ -15,26 +17,36 @@ class CalculateAnalyticsMetricsUseCaseTest {
     private val calculateTaxesUseCase = CalculateTaxesUseCase()
     private val sut = CalculateAnalyticsMetricsUseCase(calculateTaxesUseCase)
 
-    // No setup needed — sut is pure and has no coroutine dependencies
+    private val baseline = TrailingAverage(
+        revenue = 4000.0,
+        taxes = 400.0,
+        expenses = 800.0,
+        netIncome = 2800.0,
+        monthCount = 12
+    )
+
+    private fun run(
+        revenue: Double = 5000.0,
+        expenses: Double = 1000.0,
+        transactions: List<Transaction> = emptyList(),
+        baseline: TrailingAverage? = this.baseline
+    ) = sut(
+        currentRevenue = revenue,
+        currentExpenses = expenses,
+        currentTransactions = transactions,
+        baseline = baseline,
+        baseCurrency = Currency.PLN,
+        exchangeRates = TestFixtures.testRates
+    )
 
     @Test
     fun `returns exactly 4 metrics`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
-
-        assertEquals(4, result.size)
+        assertEquals(4, run().size)
     }
 
     @Test
-    fun `metrics are in correct order - Revenue Taxes Operating Costs Net Income`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+    fun `metrics are in correct order - Revenue Taxes Expenses Net Income`() {
+        val result = run()
 
         assertEquals("Revenue", result[0].title)
         assertEquals("Taxes", result[1].title)
@@ -44,30 +56,20 @@ class CalculateAnalyticsMetricsUseCaseTest {
 
     @Test
     fun `revenue metric value contains current revenue`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+        val result = run()
 
-        // value is formatted as "5,000.00 zł"
         assertTrue(result[0].value.contains("5,000.00"))
         assertTrue(result[0].value.contains("zł"))
     }
 
     @Test
     fun `taxes metric is computed from ZUS and PIT transactions`() {
-        // 200 PLN ZUS + 300 PLN PIT = 500 PLN taxes
         val transactions = listOf(
             TestFixtures.transaction(subcategory = TestFixtures.zus, amount = 200.0),
             TestFixtures.transaction(subcategory = TestFixtures.pit, amount = 300.0)
         )
 
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = transactions,
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+        val result = run(transactions = transactions)
 
         assertTrue(result[1].value.contains("500.00"))
     }
@@ -78,116 +80,103 @@ class CalculateAnalyticsMetricsUseCaseTest {
             TestFixtures.transaction(subcategory = TestFixtures.groceries, amount = 200.0)
         )
 
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = transactions,
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+        val result = run(transactions = transactions)
 
         assertTrue(result[1].value.contains("0.00"))
     }
 
     @Test
-    fun `operating costs metric uses expenses parameter`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1500.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+    fun `expenses metric uses expenses parameter`() {
+        val result = run(expenses = 1500.0)
 
         assertTrue(result[2].value.contains("1,500.00"))
     }
 
     @Test
     fun `net income equals revenue minus taxes minus expenses`() {
-        // Revenue = 5000, Taxes = 200 + 300 = 500, Expenses = 1000
-        // Net Income = 5000 - 500 - 1000 = 3500
+        // Revenue = 5000, Taxes = 200 + 300 = 500, Expenses = 1000 → 3500
         val transactions = listOf(
             TestFixtures.transaction(subcategory = TestFixtures.zus, amount = 200.0),
             TestFixtures.transaction(subcategory = TestFixtures.pit, amount = 300.0)
         )
 
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = transactions,
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+        val result = run(transactions = transactions)
 
         assertTrue(result[3].value.contains("3,500.00"))
     }
 
     @Test
-    fun `trend percentage calculated correctly when previous is greater than zero`() {
-        // Revenue: current=5000, previous=4000 → trend = (5000-4000)/4000 * 100 = 25.0%
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
-
-        assertEquals(25.0, result[0].trendPercentage, 0.001)
+    fun `trend is percent above the trailing average`() {
+        // Revenue 5000 vs 4000 avg → +25%
+        assertEquals(25.0, run()[0].trendPercentage, 0.001)
     }
 
     @Test
-    fun `trend percentage is negative when current is less than previous`() {
-        // Revenue: current=3000, previous=4000 → trend = (3000-4000)/4000 * 100 = -25.0%
-        val result = sut(
-            currentRevenue = 3000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
-
-        assertEquals(-25.0, result[0].trendPercentage, 0.001)
+    fun `trend is negative when below the trailing average`() {
+        assertEquals(-25.0, run(revenue = 3000.0)[0].trendPercentage, 0.001)
     }
 
     @Test
-    fun `trend percentage is 0 when previous is 0`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 0.0, previousExpenses = 0.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+    fun `expenses trend uses the expenses average`() {
+        // 1200 vs 800 avg → +50%
+        assertEquals(50.0, run(expenses = 1200.0)[2].trendPercentage, 0.001)
+    }
 
-        assertEquals(0.0, result[0].trendPercentage, 0.001)
+    @Test
+    fun `average value and month count are carried onto every metric`() {
+        val result = run()
+
+        assertTrue(result[0].averageValueFormatted!!.contains("4,000.00"))
+        assertTrue(result[2].averageValueFormatted!!.contains("800.00"))
+        result.forEach { assertEquals(12, it.averageMonthCount, "month count on '${it.title}'") }
+    }
+
+    @Test
+    fun `no baseline hides the comparison on every metric`() {
+        val result = run(baseline = null)
+
+        result.forEach { metric ->
+            assertEquals(0.0, metric.trendPercentage, 0.001, "trend on '${metric.title}'")
+            assertNull(metric.averageValueFormatted, "average on '${metric.title}'")
+            assertEquals(0, metric.averageMonthCount)
+        }
+    }
+
+    @Test
+    fun `zero average for one metric hides only that metric's comparison`() {
+        val noTaxHistory = baseline.copy(taxes = 0.0)
+
+        val result = run(baseline = noTaxHistory)
+
+        assertNull(result[1].averageValueFormatted)
+        assertEquals(0.0, result[1].trendPercentage, 0.001)
+        assertTrue(result[0].averageValueFormatted != null)
+    }
+
+    @Test
+    fun `revenue and net income are higher-is-better, taxes and expenses are not`() {
+        val result = run()
+
+        assertTrue(result[0].higherIsBetter)
+        assertFalse(result[1].higherIsBetter)
+        assertFalse(result[2].higherIsBetter)
+        assertTrue(result[3].higherIsBetter)
     }
 
     @Test
     fun `all 4 metrics are clickable`() {
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1000.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
-
-        result.forEach { metric ->
+        run().forEach { metric ->
             assertTrue(metric.isClickable, "Expected metric '${metric.title}' to be clickable")
         }
     }
 
     @Test
-    fun `operating costs trend uses expenses parameter for comparison`() {
-        // Expenses: current=1200, previous=800 → trend = (1200-800)/800 * 100 = 50.0%
-        val result = sut(
-            currentRevenue = 5000.0, currentExpenses = 1200.0, currentTransactions = emptyList(),
-            previousRevenue = 4000.0, previousExpenses = 800.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
-
-        assertEquals(50.0, result[2].trendPercentage, 0.001)
-    }
-
-    @Test
-    fun `all metrics are zero when all inputs are zero`() {
-        val result = sut(
-            currentRevenue = 0.0, currentExpenses = 0.0, currentTransactions = emptyList(),
-            previousRevenue = 0.0, previousExpenses = 0.0, previousTransactions = emptyList(),
-            baseCurrency = Currency.PLN, exchangeRates = TestFixtures.testRates
-        )
+    fun `all metrics are zero when all inputs are zero and there is no baseline`() {
+        val result = run(revenue = 0.0, expenses = 0.0, baseline = null)
 
         assertEquals(4, result.size)
         result.forEach { metric ->
-            assertEquals(0.0, metric.trendPercentage, 0.001,
-                "Expected trendPercentage to be 0 for metric '${metric.title}'")
+            assertEquals(0.0, metric.trendPercentage, 0.001, "trend on '${metric.title}'")
         }
     }
 }

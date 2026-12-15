@@ -189,6 +189,7 @@ val sharedModule = module {
     // Use Cases — new
     singleOf(::CalculateTaxesUseCase)
     singleOf(::CalculateAnalyticsMetricsUseCase)
+    singleOf(::CalculateTrailingAverageUseCase)
     singleOf(::LoadHistoricalAnalyticsUseCase)
     singleOf(::LoadCategoriesForSheetTypeUseCase)
     singleOf(::CalculateTotalBudgetUseCase)

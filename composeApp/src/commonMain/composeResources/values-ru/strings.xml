@@ -375,7 +375,7 @@
     <!-- Заголовки -->
     <string name="goals_title">Цели</string>
     <string name="analytics_title">Аналитика</string>
-    <string name="analytics_compared_to_last_month">пред. месяц: %1$s</string>
+    <string name="analytics_vs_trailing_avg">vs ср. за %1$s мес. · %2$s</string>
     <string name="net_income_title">Чистый доход</string>
     <string name="net_worth_title">Чистый капитал</string>
 
@@ -503,7 +503,6 @@
     <string name="period_lifetime">За всё время</string>
 
     <!-- Метрика -->
-    <string name="pct_of_revenue">%1$s% дохода</string>
 
     <!-- Перевод -->
     <string name="transfer_from_to">%1$s → %2$s</string>
@@ -836,6 +835,9 @@
     <string name="spending_goal_hint">Мы нарисуем горизонтальную линию на графике, чтобы вы видели, укладываетесь ли вы в этот бюджет.</string>
     <string name="flex_monthly_history">История по месяцам</string>
     <string name="flex_history_empty">Ваш капитал на конец месяца появится здесь, когда месяц закончится.</string>
+    <string name="flex_view_total">Всего</string>
+    <string name="flex_view_liquid">Ликвидный</string>
+    <string name="flex_liquid_hint">Ликвидный = без недвижимости и транспорта</string>
     <string name="category_tx_count_one">%1$d транзакция</string>
     <string name="category_tx_count_other">%1$d транзакций</string>
     <string name="category_avg_suffix">в среднем</string>

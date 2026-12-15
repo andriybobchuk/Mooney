@@ -375,7 +375,7 @@
     <!-- Títulos -->
     <string name="goals_title">Metas</string>
     <string name="analytics_title">Análisis</string>
-    <string name="analytics_compared_to_last_month">mes ant.: %1$s</string>
+    <string name="analytics_vs_trailing_avg">vs prom. %1$sM · %2$s</string>
     <string name="net_income_title">Ingreso neto</string>
     <string name="net_worth_title">Patrimonio neto</string>
 
@@ -503,7 +503,6 @@
     <string name="period_lifetime">Total</string>
 
     <!-- Métrica -->
-    <string name="pct_of_revenue">%1$s% de ingresos</string>
 
     <!-- Transferencia -->
     <string name="transfer_from_to">%1$s → %2$s</string>
@@ -836,6 +835,9 @@
     <string name="spending_goal_hint">Dibujaremos una guía horizontal en el gráfico para que veas si tu gasto se mantiene por debajo.</string>
     <string name="flex_monthly_history">Historial mensual</string>
     <string name="flex_history_empty">Tu patrimonio al cierre del mes aparecerá aquí cuando termine el mes.</string>
+    <string name="flex_view_total">Total</string>
+    <string name="flex_view_liquid">Líquido</string>
+    <string name="flex_liquid_hint">Líquido = sin inmuebles ni vehículos</string>
     <string name="category_tx_count_one">%1$d transacción</string>
     <string name="category_tx_count_other">%1$d transacciones</string>
     <string name="category_avg_suffix">promedio</string>

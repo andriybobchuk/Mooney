@@ -1,8 +1,12 @@
 package com.andriybobchuk.mooney.mooney.presentation.analytics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -11,12 +15,16 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.andriybobchuk.mooney.core.presentation.designsystem.components.MooneyBottomSheet
+import com.andriybobchuk.mooney.mooney.data.GlobalConfig
 import com.andriybobchuk.mooney.mooney.domain.formatWithCommas
 import com.andriybobchuk.mooney.core.presentation.Toolbars
 import com.andriybobchuk.mooney.mooney.domain.CategorySheetType
@@ -96,7 +104,21 @@ fun AnalyticsBreakdownScreen(
                 },
                 showBackButton = true,
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
+                // Expenses only: the month's total budget across every
+                // budgeted category, sitting opposite the spent hero number
+                // so "spent vs. planned" reads in one glance. Hidden until
+                // at least one category has a budget.
+                trailingActionContent = if (state.expenseBudgetTotal > 0.0) {
+                    {
+                        BudgetTotalPill(
+                            spent = totalForSelectedMonth,
+                            budget = state.expenseBudgetTotal
+                        )
+                    }
+                } else {
+                    null
+                }
             )
         },
         bottomBar = {
@@ -169,6 +191,44 @@ fun AnalyticsBreakdownScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Toolbar pill with the summed monthly budget of every expense category.
+ * Same stadium shape + translucent surfaceVariant fill as the toolbar's
+ * back button so it reads as toolbar chrome, not as a card. The amount is
+ * tinted with the same green/amber/red the breakdown rows use for their
+ * own spent/limit bar, so the pill doubles as an overall status light.
+ */
+@Composable
+private fun BudgetTotalPill(spent: Double, budget: Double) {
+    val ratio = (spent / budget).toFloat().coerceIn(0f, 1.25f)
+    Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = stringResource(Res.string.analytics_budget_total_label).uppercase(),
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.8.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Text(
+            text = "${budget.formatWithCommas()} ${GlobalConfig.baseCurrency.symbol}",
+            fontSize = 14.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = budgetStatusColor(ratio),
+            maxLines = 1
+        )
     }
 }
 

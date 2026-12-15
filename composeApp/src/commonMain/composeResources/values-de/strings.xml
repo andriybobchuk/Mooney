@@ -887,4 +887,5 @@
     <string name="month_import_error_read">Datei konnte nicht gelesen werden.</string>
     <string name="month_import_error_load">Vorschau konnte nicht erstellt werden.</string>
     <string name="month_import_error_commit">Speichern wurde unterbrochen. Die Vorschau wurde mit dem aktuellen Stand der App aktualisiert.</string>
+    <string name="analytics_budget_total_label">Budget</string>
 </resources>

@@ -887,4 +887,5 @@
     <string name="month_import_error_read">Не удалось прочитать файл.</string>
     <string name="month_import_error_load">Не удалось подготовить предпросмотр.</string>
     <string name="month_import_error_commit">Сохранение прервано. Предпросмотр обновлён по текущим данным приложения.</string>
+    <string name="analytics_budget_total_label">Бюджет</string>
 </resources>

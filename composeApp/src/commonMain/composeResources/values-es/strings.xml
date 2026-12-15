@@ -887,4 +887,5 @@
     <string name="month_import_error_read">No se pudo leer el archivo.</string>
     <string name="month_import_error_load">No se pudo preparar la vista previa.</string>
     <string name="month_import_error_commit">El guardado se interrumpió. La vista previa se actualizó con lo que ahora hay en la app.</string>
+    <string name="analytics_budget_total_label">Presupuesto</string>
 </resources>

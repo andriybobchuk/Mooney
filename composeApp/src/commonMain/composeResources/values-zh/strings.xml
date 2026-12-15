@@ -887,4 +887,5 @@
     <string name="month_import_error_read">无法读取文件。</string>
     <string name="month_import_error_load">无法准备预览。</string>
     <string name="month_import_error_commit">保存中断。预览已根据应用中的当前数据刷新。</string>
+    <string name="analytics_budget_total_label">预算</string>
 </resources>

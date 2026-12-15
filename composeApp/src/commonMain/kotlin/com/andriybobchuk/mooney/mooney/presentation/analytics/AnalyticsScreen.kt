@@ -452,11 +452,7 @@ fun CategoryItem(
   if (hasBudget && limit != null) {
     val r = (topCategorySummary.amount / limit).toFloat().coerceIn(0f, 1.25f)
     fillRatio = r.coerceAtMost(1f)
-    fillColor = when {
-      r >= 1f -> Color(0xFFE53935)
-      r >= 0.7f -> Color(0xFFD4A017)
-      else -> Color(0xFF43A047)
-    }
+    fillColor = budgetStatusColor(r)
   } else {
     fillRatio = 0f
     fillColor = Color.Transparent
@@ -1907,4 +1903,15 @@ private fun TxDrilldownRow(transaction: com.andriybobchuk.mooney.mooney.domain.T
             color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+/**
+ * Green / amber / red for a spent-to-budget ratio. Shared by the breakdown
+ * row's background fill and the toolbar Budget pill on the Expenses
+ * breakdown so the two surfaces always agree on "how bad is it".
+ */
+internal fun budgetStatusColor(ratio: Float): Color = when {
+    ratio >= 1f -> Color(0xFFE53935)
+    ratio >= 0.7f -> Color(0xFFD4A017)
+    else -> Color(0xFF43A047)
 }

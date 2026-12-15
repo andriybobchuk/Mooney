@@ -887,4 +887,5 @@
     <string name="month_import_error_read">تعذر قراءة الملف.</string>
     <string name="month_import_error_load">تعذر إعداد المعاينة.</string>
     <string name="month_import_error_commit">توقف الحفظ في المنتصف. تم تحديث المعاينة وفق البيانات الحالية في التطبيق.</string>
+    <string name="analytics_budget_total_label">الميزانية</string>
 </resources>

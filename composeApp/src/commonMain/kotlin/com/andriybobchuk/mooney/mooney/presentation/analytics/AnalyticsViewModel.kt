@@ -90,7 +90,15 @@ data class AnalyticsState(
      * currently-loaded sheet type. Computed lazily on toggle. The breakdown
      * chart subtracts `monthlyDeductions[snapshot.month]` from each bar.
      */
-    val monthlyDeductions: Map<MonthKey, Double> = emptyMap()
+    val monthlyDeductions: Map<MonthKey, Double> = emptyMap(),
+    /**
+     * Sum of every general expense category's monthly budget, minus the
+     * rows in [deselectedCategoryIds] — the "best case" month the user has
+     * planned. Rendered as the Budget pill in the Expenses breakdown's
+     * toolbar next to the actual spent hero number. 0 when no budgets are
+     * set or the loaded sheet isn't Expenses.
+     */
+    val expenseBudgetTotal: Double = 0.0
 )
 
 @Suppress("LongParameterList")
@@ -101,6 +109,7 @@ class AnalyticsViewModel(
     private val calculateAnalyticsMetricsUseCase: CalculateAnalyticsMetricsUseCase,
     private val loadHistoricalAnalyticsUseCase: LoadHistoricalAnalyticsUseCase,
     private val loadCategoriesForSheetTypeUseCase: LoadCategoriesForSheetTypeUseCase,
+    private val calculateTotalBudgetUseCase: CalculateTotalBudgetUseCase,
     private val getPreviousMonthTransactionsUseCase: GetPreviousMonthTransactionsUseCase,
     private val analyticsTracker: AnalyticsTracker,
     // Net worth on the Analytics card = sum of current account balances. Both
@@ -528,12 +537,15 @@ class AnalyticsViewModel(
             // list. Keep deselection sticky WITHIN a sheet type (month changes
             // etc.) but reset ACROSS types so there's no "ghost" deselection.
             val shouldResetSelection = _state.value.lastLoadedSheetType != sheetType
+            val deselected = if (shouldResetSelection) emptySet() else _state.value.deselectedCategoryIds
+            val budgetTotal = expenseBudgetTotalFor(sheetType, deselected)
             _state.update {
                 it.copy(
                     sheetCategories = categories,
                     lastLoadedSheetType = sheetType,
-                    deselectedCategoryIds = if (shouldResetSelection) emptySet() else it.deselectedCategoryIds,
-                    monthlyDeductions = if (shouldResetSelection) emptyMap() else it.monthlyDeductions
+                    deselectedCategoryIds = deselected,
+                    monthlyDeductions = if (shouldResetSelection) emptyMap() else it.monthlyDeductions,
+                    expenseBudgetTotal = budgetTotal
                 )
             }
             // Note: a bare sheetCategories reload for a different month does
@@ -552,9 +564,24 @@ class AnalyticsViewModel(
     fun toggleCategorySelection(categoryId: String) {
         val current = _state.value.deselectedCategoryIds
         val next = if (categoryId in current) current - categoryId else current + categoryId
-        _state.update { it.copy(deselectedCategoryIds = next) }
+        val budgetTotal = expenseBudgetTotalFor(_state.value.lastLoadedSheetType, next)
+        _state.update { it.copy(deselectedCategoryIds = next, expenseBudgetTotal = budgetTotal) }
         recomputeMonthlyDeductions(next)
     }
+
+    /**
+     * Budgets only exist on expense categories, so the pill is meaningless
+     * on the Revenue / Taxes breakdowns — report 0 there so the UI hides it.
+     * Reads the repository's in-memory category list: it is reloaded by
+     * [setCategoryMonthlyLimit] before the sheet refresh that calls this,
+     * so a freshly saved limit shows up in the same tick as the row's bar.
+     */
+    private fun expenseBudgetTotalFor(sheetType: CategorySheetType?, deselected: Set<String>): Double =
+        if (sheetType == CategorySheetType.OPERATING_COSTS) {
+            calculateTotalBudgetUseCase(coreRepository.getAllCategories(), deselected)
+        } else {
+            0.0
+        }
 
     /**
      * Builds [AnalyticsState.monthlyDeductions] for the CURRENTLY SELECTED

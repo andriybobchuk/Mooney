@@ -1,5 +1,6 @@
 package com.andriybobchuk.mooney.mooney.domain.usecase.networth
 
+import com.andriybobchuk.mooney.core.data.database.AccountDao
 import com.andriybobchuk.mooney.core.data.database.NetWorthSnapshotDao
 import com.andriybobchuk.mooney.core.data.database.NetWorthSnapshotEntity
 import com.andriybobchuk.mooney.mooney.data.GlobalConfig
@@ -218,11 +219,19 @@ class CatchUpNetWorthSnapshotsUseCase(
  * better than our backward-reconstruction heuristic.
  */
 class GetNetWorthHistoryUseCase(
-    private val snapshotDao: NetWorthSnapshotDao
+    private val snapshotDao: NetWorthSnapshotDao,
+    private val accountDao: AccountDao
 ) {
     data class Point(
         val date: LocalDate,
         val netWorthInBase: Double,
+        /**
+         * Same month-end, minus the accounts the user can't spend from
+         * without selling something: real estate and vehicles. Equals
+         * [netWorthInBase] when the month has no per-account rows to split
+         * (a manually typed month with no live snapshot behind it).
+         */
+        val liquidNetWorthInBase: Double,
         /** True = backward-reconstructed from current balances; false =
          *  live-captured OR user-entered manual override. */
         val isReconstructed: Boolean,
@@ -233,27 +242,45 @@ class GetNetWorthHistoryUseCase(
     suspend operator fun invoke(): List<Point> {
         val rows = snapshotDao.observeAll().first()
         if (rows.isEmpty()) return emptyList()
+        // Snapshots store only the account id, so the asset class comes
+        // from the live account table. A snapshot whose account has since
+        // been deleted keeps counting as liquid — we no longer know what it
+        // was, and it is in the total regardless.
+        val illiquidAccountIds = accountDao.getAll().first()
+            .filter { it.assetCategory in ILLIQUID_ASSET_CATEGORY_IDS }
+            .map { it.id }
+            .toSet()
         return rows
             .groupBy { it.date }
             .map { (dateStr, groupRows) ->
                 val manual = groupRows.firstOrNull { it.accountId == MANUAL_ACCOUNT_ID }
+                val accountRows = groupRows.filter { it.accountId != MANUAL_ACCOUNT_ID }
+                val liquidFromAccounts = accountRows
+                    .filter { it.accountId !in illiquidAccountIds }
+                    .sumOf { it.baseAmount }
                 if (manual != null) {
                     Point(
                         date = LocalDate.parse(dateStr),
                         netWorthInBase = manual.baseAmount,
+                        liquidNetWorthInBase = if (accountRows.isEmpty()) manual.baseAmount else liquidFromAccounts,
                         isReconstructed = false,
                         isManual = true
                     )
                 } else {
                     Point(
                         date = LocalDate.parse(dateStr),
-                        netWorthInBase = groupRows.sumOf { it.baseAmount },
-                        isReconstructed = groupRows.all { it.isReconstructed },
+                        netWorthInBase = accountRows.sumOf { it.baseAmount },
+                        liquidNetWorthInBase = liquidFromAccounts,
+                        isReconstructed = accountRows.all { it.isReconstructed },
                         isManual = false
                     )
                 }
             }
             .sortedBy { it.date }
+    }
+
+    private companion object {
+        val ILLIQUID_ASSET_CATEGORY_IDS = setOf("REAL_ESTATE", "VEHICLE")
     }
 }
 

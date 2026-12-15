@@ -71,6 +71,9 @@ import mooney.composeapp.generated.resources.Res
 import mooney.composeapp.generated.resources.cancel
 import mooney.composeapp.generated.resources.close
 import mooney.composeapp.generated.resources.flex_history_empty
+import mooney.composeapp.generated.resources.flex_liquid_hint
+import mooney.composeapp.generated.resources.flex_view_liquid
+import mooney.composeapp.generated.resources.flex_view_total
 import mooney.composeapp.generated.resources.flex_monthly_history
 import mooney.composeapp.generated.resources.in_country_suffix
 import mooney.composeapp.generated.resources.net_worth_label
@@ -377,6 +380,10 @@ private fun HistorySection(
     var editingPoint by remember {
         mutableStateOf<com.andriybobchuk.mooney.mooney.domain.usecase.networth.GetNetWorthHistoryUseCase.Point?>(null)
     }
+    // Total vs. liquid (no real estate / vehicles). Liquid is read-only:
+    // the per-month override edits the TOTAL figure, so taps on the bars
+    // are only wired in total mode.
+    var showLiquid by remember { mutableStateOf(false) }
 
     // Section title — divider pulled per redesign; the hero's displayLarge
     // already provides enough visual separation above.
@@ -401,18 +408,36 @@ private fun HistorySection(
         return
     }
 
+    HistoryModeToggle(
+        showLiquid = showLiquid,
+        onChange = { showLiquid = it },
+        onBg = onBg
+    )
+    Spacer(Modifier.height(10.dp))
+
     // Horizontally-scrollable bar chart. Each bar is tappable → opens the
     // edit dialog for that month (replaces the old long amount list that
     // sat below the chart). Six bars fit on screen; the rest scroll into
     // view. Month at the bottom, value on top of the bar.
     NetWorthGrowthChart(
         points = history,
-        onBarClick = { editingPoint = it },
+        valueOf = { if (showLiquid) it.liquidNetWorthInBase else it.netWorthInBase },
+        onBarClick = { if (!showLiquid) editingPoint = it },
         modifier = Modifier
             .fillMaxWidth()
             .height(170.dp)
             .padding(vertical = 6.dp)
     )
+    if (showLiquid) {
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(Res.string.flex_liquid_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = onBg.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
     @Suppress("UNUSED_VARIABLE") val _bc = baseCurrency
 
     val target = editingPoint
@@ -445,15 +470,55 @@ private fun HistorySection(
  * - Amount sits on top of each bar, month label underneath. The newest
  *   bar renders at full opacity + bold label so "right now" reads first.
  */
+/**
+ * Two-way pill switch between the total and the liquid series. Drawn with
+ * the sheet's onBackground tints (not the app's surface colours) so it sits
+ * on the mesh background like the rest of the Flex card.
+ */
+@Composable
+private fun HistoryModeToggle(
+    showLiquid: Boolean,
+    onChange: (Boolean) -> Unit,
+    onBg: Color
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(onBg.copy(alpha = 0.08f))
+            .padding(3.dp)
+    ) {
+        listOf(false to Res.string.flex_view_total, true to Res.string.flex_view_liquid).forEach { (liquid, label) ->
+            val selected = liquid == showLiquid
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) onBg.copy(alpha = 0.16f) else Color.Transparent)
+                    .clickable { onChange(liquid) }
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                    ),
+                    color = if (selected) onBg else onBg.copy(alpha = 0.6f),
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun NetWorthGrowthChart(
     points: List<com.andriybobchuk.mooney.mooney.domain.usecase.networth.GetNetWorthHistoryUseCase.Point>,
+    valueOf: (com.andriybobchuk.mooney.mooney.domain.usecase.networth.GetNetWorthHistoryUseCase.Point) -> Double,
     onBarClick: (com.andriybobchuk.mooney.mooney.domain.usecase.networth.GetNetWorthHistoryUseCase.Point) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (points.isEmpty()) return
     val scrollState = rememberScrollState()
-    val values = points.map { it.netWorthInBase }
+    val values = points.map(valueOf)
     val minV = values.min()
     val maxV = values.max()
     val baseline = (minV - (maxV - minV).coerceAtLeast(1.0) * 0.1).coerceAtLeast(0.0)
@@ -478,7 +543,8 @@ private fun NetWorthGrowthChart(
         horizontalArrangement = Arrangement.spacedBy(1.dp)
     ) {
         points.forEachIndexed { index, point ->
-            val norm = ((point.netWorthInBase - baseline) / range).toFloat().coerceIn(0f, 1f)
+            val value = values[index]
+            val norm = ((value - baseline) / range).toFloat().coerceIn(0f, 1f)
             val isLatest = index == latestIndex
             val targetBarHeight = (norm * 84f).dp.coerceAtLeast(4.dp)
             val barHeight by animateDpAsState(
@@ -495,7 +561,7 @@ private fun NetWorthGrowthChart(
                 verticalArrangement = Arrangement.Bottom
             ) {
                 Text(
-                    text = point.netWorthInBase.toCompactString(),
+                    text = value.toCompactString(),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (isLatest) FontWeight.Bold else FontWeight.Medium
                     ),

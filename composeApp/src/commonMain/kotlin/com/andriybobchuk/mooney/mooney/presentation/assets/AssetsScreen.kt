@@ -970,12 +970,24 @@ private fun AssetCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = assetCategoryIcon(asset.assetCategoryId),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            // A vehicle with a registration shows its own
+                            // plate as the leading badge — same height as
+                            // the 16dp pictogram so the row doesn't grow,
+                            // the plate's real aspect ratio sets its width.
+                            val plate = asset.licensePlate
+                            if (asset.assetCategoryId == "VEHICLE" && plate != null && plate.text.isNotBlank()) {
+                                LicensePlateView(
+                                    plate = plate,
+                                    modifier = Modifier.height(16.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = assetCategoryIcon(asset.assetCategoryId),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                             Text(
                                 text = asset.title,
                                 style = MaterialTheme.typography.titleSmall,

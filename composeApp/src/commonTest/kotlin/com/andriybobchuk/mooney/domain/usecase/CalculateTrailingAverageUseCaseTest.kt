@@ -14,14 +14,14 @@ class CalculateTrailingAverageUseCaseTest {
 
     @Test
     fun `empty window returns null`() {
-        assertNull(sut(emptyList()))
+        assertNull(sut(emptyList(), 12))
     }
 
     @Test
     fun `window with only empty months returns null`() {
         val snapshots = listOf(month(1, revenue = 0.0, count = 0), month(2, revenue = 0.0, count = 0))
 
-        assertNull(sut(snapshots))
+        assertNull(sut(snapshots, 12))
     }
 
     @Test
@@ -31,13 +31,27 @@ class CalculateTrailingAverageUseCaseTest {
             month(2, revenue = 3000.0, taxes = 300.0, expenses = 800.0)
         )
 
-        val result = assertNotNull(sut(snapshots))
+        val result = assertNotNull(sut(snapshots, 12))
 
         assertEquals(2000.0, result.revenue, DELTA)
         assertEquals(200.0, result.taxes, DELTA)
         assertEquals(600.0, result.expenses, DELTA)
         assertEquals(1200.0, result.netIncome, DELTA)
         assertEquals(2, result.monthCount)
+        assertEquals(12, result.windowMonths)
+    }
+
+    @Test
+    fun `window takes only the most recent months`() {
+        // Oldest-first input; a 6-month window must use months 7..12 only.
+        val snapshots = (1..12).map { month(it, revenue = it * 100.0) }
+
+        val result = assertNotNull(sut(snapshots, 6))
+
+        // (700 + 800 + 900 + 1000 + 1100 + 1200) / 6
+        assertEquals(950.0, result.revenue, DELTA)
+        assertEquals(6, result.monthCount)
+        assertEquals(6, result.windowMonths)
     }
 
     @Test
@@ -49,7 +63,7 @@ class CalculateTrailingAverageUseCaseTest {
             month(4, revenue = 1100.0)
         )
 
-        val result = assertNotNull(sut(snapshots))
+        val result = assertNotNull(sut(snapshots, 12))
 
         assertEquals(1000.0, result.revenue, DELTA)
         assertEquals(2, result.monthCount)
@@ -57,7 +71,7 @@ class CalculateTrailingAverageUseCaseTest {
 
     @Test
     fun `single active month averages to itself`() {
-        val result = assertNotNull(sut(listOf(month(1, revenue = 750.0, expenses = 250.0))))
+        val result = assertNotNull(sut(listOf(month(1, revenue = 750.0, expenses = 250.0)), 12))
 
         assertEquals(750.0, result.revenue, DELTA)
         assertEquals(250.0, result.expenses, DELTA)
@@ -71,7 +85,7 @@ class CalculateTrailingAverageUseCaseTest {
             month(2, revenue = 1000.0, expenses = 500.0)
         )
 
-        val result = assertNotNull(sut(snapshots))
+        val result = assertNotNull(sut(snapshots, 12))
 
         assertEquals(0.0, result.netIncome, DELTA)
     }

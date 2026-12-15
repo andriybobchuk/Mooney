@@ -375,7 +375,7 @@
     <!-- Заголовки -->
     <string name="goals_title">Цели</string>
     <string name="analytics_title">Аналитика</string>
-    <string name="analytics_vs_trailing_avg">vs ср. за %1$s мес. · %2$s</string>
+    <string name="avg_window_label">ср. %1$s мес.</string>
     <string name="net_income_title">Чистый доход</string>
     <string name="net_worth_title">Чистый капитал</string>
 

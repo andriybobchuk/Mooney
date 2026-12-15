@@ -4,24 +4,28 @@ data class AnalyticsMetric(
     val title: String,
     val value: String,
     val color: Long,
-    /**
-     * Percent difference between this month and the trailing average
-     * ([averageValueFormatted]). 0.0 when there is no baseline yet.
-     */
-    val trendPercentage: Double = 0.0,
     val isClickable: Boolean = false,
     /**
-     * Pre-formatted per-month trailing average (base currency symbol
-     * included) for the "vs 12M avg · 12,345 zł" subtitle. Null when the
-     * user has no earlier month with data to average, so the card shows
-     * neither subtitle nor pill.
+     * This month against its trailing averages, shortest window first
+     * ("6M avg" then "12M avg"). Empty while the user has no earlier month
+     * with data, in which case the card shows the value alone.
      */
-    val averageValueFormatted: String? = null,
-    /** Months that went into the average — the N in "vs NM avg". */
-    val averageMonthCount: Int = 0,
+    val comparisons: List<MetricComparison> = emptyList(),
     /**
-     * Whether a positive [trendPercentage] is good news. Revenue and net
-     * income up = green; expenses and taxes up = red. Drives the pill tint.
+     * Whether a positive delta is good news. Revenue and net income up =
+     * green; expenses and taxes up = red. Drives the pill tint.
      */
     val higherIsBetter: Boolean = true
+)
+
+/**
+ * One "vs NM avg" line on a metric card: the window it covers, how many
+ * months in it had data, the per-month average pre-formatted for display,
+ * and this month's percent delta against it.
+ */
+data class MetricComparison(
+    val windowMonths: Int,
+    val monthsWithData: Int,
+    val averageFormatted: String,
+    val deltaPercent: Double
 )

@@ -68,6 +68,8 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.drawText
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -574,6 +576,23 @@ fun CategoryItem(
                 color = if (topCategorySummary.category.type == CategoryType.INCOME) MaterialTheme.appColors.incomeColor else MaterialTheme.appColors.expenseColor
             )
             
+            // "6M avg 1.2k · 12M avg 1.1k" — the category's own trailing
+            // averages, so a row reads as "this month vs. my usual" without
+            // a pill per window crowding the right column.
+            if (topCategorySummary.trailingAverages.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                val avgTemplate = stringResource(Res.string.avg_window_label)
+                Text(
+                    text = topCategorySummary.trailingAverages.joinToString(" · ") { avg ->
+                        avgTemplate.replace("%1\$s", avg.monthsWithData.toString()) +
+                            " " + avg.amount.formatToShortString()
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    maxLines = 1
+                )
+            }
+
             // Trend pill — hidden on Expenses per user request; MoM delta is
             // often noisy for low-volume categories.
             if (showTrendPill && topCategorySummary.trendPercentage != 0.0) {
@@ -759,51 +778,103 @@ fun EnhancedMetricCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                // Baseline line: "vs 12M avg · 12,345 zł". The absolute
-                // matters as much as the pill — +40% against a 12k average
-                // is a different story than +40% against 43 zł.
-                metric.averageValueFormatted?.let { avg ->
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(
-                            Res.string.analytics_vs_trailing_avg,
-                            metric.averageMonthCount.toString(),
-                            avg
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
 
-            // Delta pill vs. the trailing average. Tint follows what the
-            // delta MEANS, not its sign: more revenue is green, more
-            // expenses is red. Hidden while there is no baseline at all.
-            if (metric.averageValueFormatted != null) {
-                val delta = metric.trendPercentage
-                val isGood = if (metric.higherIsBetter) delta >= 0 else delta <= 0
-                val neutral = kotlin.math.abs(delta) < 0.05
-                val trendColor = when {
-                    neutral -> MaterialTheme.colorScheme.onSurfaceVariant
-                    isGood -> Color(0xFF16A34A)
-                    else -> Color(0xFFDC2626)
-                }
-                val sign = if (delta > 0) "+" else ""
-                val value = kotlin.math.round(delta * 10) / 10
-
-                Box(
-                    modifier = Modifier
-                        .background(trendColor.copy(alpha = 0.10f), RoundedCornerShape(50))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
+            // Comparisons, grouped on the right as a tight stack of
+            // "6M avg 11.2k  [+8%]" rows — label and pill on one line so
+            // each delta sits next to the number it was measured against.
+            // The pill tint follows what the delta MEANS, not its sign:
+            // more revenue is green, more expenses is red.
+            if (metric.comparisons.isNotEmpty()) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = "$sign$value%",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = trendColor
-                    )
+                    metric.comparisons.forEach { comparison ->
+                        MetricComparisonRow(comparison = comparison, higherIsBetter = metric.higherIsBetter)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MetricComparisonRow(
+    comparison: com.andriybobchuk.mooney.mooney.domain.MetricComparison,
+    higherIsBetter: Boolean
+) {
+    val delta = comparison.deltaPercent
+    val isGood = if (higherIsBetter) delta >= 0 else delta <= 0
+    val neutral = kotlin.math.abs(delta) < 0.05
+    val trendColor = when {
+        neutral -> MaterialTheme.colorScheme.onSurfaceVariant
+        isGood -> Color(0xFF16A34A)
+        else -> Color(0xFFDC2626)
+    }
+    val sign = if (delta > 0) "+" else ""
+    val value = kotlin.math.round(delta * 10) / 10
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(Res.string.avg_window_label, comparison.monthsWithData.toString()) +
+                " " + comparison.averageFormatted,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .background(trendColor.copy(alpha = 0.10f), RoundedCornerShape(50))
+                .padding(horizontal = 7.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = "$sign$value%",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = trendColor
+            )
+        }
+    }
+}
+
+/**
+ * Dashed "budget" line across the Expenses bar chart, with the amount as a
+ * tiny label at its right end. Drawn as an overlay so the bars, labels and
+ * scrolling underneath stay exactly as they were.
+ */
+@Composable
+private fun BudgetReferenceLine(
+    budget: Double,
+    maxVal: Double,
+    monthLabelHeightPx: Int,
+    modifier: Modifier = Modifier
+) {
+    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = lineColor)
+    val label = budget.formatToShortString()
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        // Mirrors the column layout: Row padding 6dp, month label, 6dp gap,
+        // then the bar's bottom edge. Bars scale as value / maxVal * 72dp.
+        val baselineY = size.height - 6.dp.toPx() - monthLabelHeightPx - 6.dp.toPx()
+        val lineY = baselineY - ((budget / maxVal) * 72).toFloat().dp.toPx()
+        val startX = 16.dp.toPx()
+        val endX = size.width - 16.dp.toPx()
+        drawLine(
+            color = lineColor,
+            start = androidx.compose.ui.geometry.Offset(startX, lineY),
+            end = androidx.compose.ui.geometry.Offset(endX, lineY),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+        )
+        val measured = textMeasurer.measure(label, labelStyle)
+        drawText(
+            textLayoutResult = measured,
+            topLeft = androidx.compose.ui.geometry.Offset(
+                x = endX - measured.size.width,
+                y = lineY - measured.size.height - 2.dp.toPx()
+            )
+        )
     }
 }
 
@@ -1198,6 +1269,13 @@ fun CategoryBreakdownSheet(
      *  Chart bars subtract these; hero total already reflects selection via
      *  the `categories` list. */
     monthlyDeductions: Map<MonthKey, Double> = emptyMap(),
+    /**
+     * Expenses only: the month's total budget, drawn as a dashed reference
+     * line across the bar chart. The bars themselves are untouched; the
+     * only visible change is when the budget sits above the tallest month,
+     * in which case the bars scale down so the line fits.
+     */
+    budgetLine: Double? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -1227,7 +1305,7 @@ fun CategoryBreakdownSheet(
                 val deduction = monthlyDeductions[snapshot.month] ?: 0.0
                 (raw - deduction).coerceAtLeast(0.0)
             }
-            val maxVal = values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
+            val maxVal = maxOf(values.maxOrNull() ?: 0.0, budgetLine ?: 0.0).coerceAtLeast(1.0)
 
             // Auto-scroll to the end on first composition so the newest
             // month is in view — users want "this month" first.
@@ -1235,10 +1313,16 @@ fun CategoryBreakdownSheet(
                 horizontalScroll.scrollTo(horizontalScroll.maxValue)
             }
 
+            // The budget line is a horizontal overlay on a Box around the
+            // scrolling Row — a horizontal line looks the same at every
+            // scroll offset, so it needs no scrolling itself. Its y is the
+            // bars' shared baseline (measured from the first month label)
+            // minus the budget's share of the 72dp bar scale.
+            var monthLabelHeightPx by remember { mutableStateOf(0) }
+            Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
+                    .fillMaxSize()
                     .horizontalScroll(horizontalScroll)
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.Bottom,
@@ -1301,11 +1385,25 @@ fun CategoryBreakdownSheet(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1
+                            maxLines = 1,
+                            modifier = if (index == 0) {
+                                Modifier.onSizeChanged { monthLabelHeightPx = it.height }
+                            } else {
+                                Modifier
+                            }
                         )
                     }
                 }
             }
+            if (budgetLine != null && monthLabelHeightPx > 0) {
+                BudgetReferenceLine(
+                    budget = budgetLine,
+                    maxVal = maxVal,
+                    monthLabelHeightPx = monthLabelHeightPx,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            } // Box around the scrolling chart
         }
 
         // Categories list — trend pills are hidden on Expenses breakdown.

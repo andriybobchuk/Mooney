@@ -353,7 +353,7 @@ class AnalyticsViewModel(
                     currentRevenue = analyticsResult.totalRevenue,
                     currentExpenses = analyticsResult.totalExpenses,
                     currentTransactions = analyticsResult.transactions,
-                    baseline = calculateTrailingAverageUseCase(trailingMonths),
+                    baselines = COMPARISON_WINDOWS.mapNotNull { calculateTrailingAverageUseCase(trailingMonths, it) },
                     baseCurrency = baseCurrency,
                     exchangeRates = exchangeRates
                 )
@@ -410,6 +410,8 @@ class AnalyticsViewModel(
     private companion object {
         const val LIFETIME_MONTHS = 60
         const val TRAILING_AVERAGE_MONTHS = 12
+        /** Shortest first — the cards and breakdown rows print them in this order. */
+        val COMPARISON_WINDOWS = listOf(6, TRAILING_AVERAGE_MONTHS)
     }
 
     fun onCategoryClicked(category: Category) {
@@ -558,12 +560,22 @@ class AnalyticsViewModel(
             val exchangeRates = currencyManagerUseCase.getCurrentExchangeRates()
             val previousMonthTransactions = getPreviousMonthTransactionsUseCase(month)
 
+            // Per-row 6M / 12M averages come from the cached ledger: the
+            // 12 months before the selected one, any category type (the
+            // use case filters per row and only needs active months).
+            val windowStart = month.monthsAgo(TRAILING_AVERAGE_MONTHS).firstDay()
+            val windowEnd = month.firstDay()
+            val trailingTransactions = appDataCache.snapshot.value.transactions.filter {
+                it.date >= windowStart && it.date < windowEnd
+            }
             val categories = loadCategoriesForSheetTypeUseCase(
                 sheetType = sheetType,
                 currentTransactions = analyticsResult.transactions,
                 previousMonthTransactions = previousMonthTransactions,
                 baseCurrency = baseCurrency,
-                exchangeRates = exchangeRates
+                exchangeRates = exchangeRates,
+                selectedMonth = month,
+                trailingTransactions = trailingTransactions
             )
 
             // Switching sheet type (Revenue ↔ Expenses ↔ Taxes) invalidates

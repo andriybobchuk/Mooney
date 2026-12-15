@@ -427,7 +427,7 @@
     <!-- Toolbar titles -->
     <string name="goals_title">Goals</string>
     <string name="analytics_title">Analytics</string>
-    <string name="analytics_vs_trailing_avg">vs %1$sM avg · %2$s</string>
+    <string name="avg_window_label">%1$sM avg</string>
     <string name="net_income_title">Net Income</string>
     <string name="net_worth_title">Net Worth</string>
 

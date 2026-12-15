@@ -350,7 +350,7 @@
     <!-- Заголовки -->
     <string name="goals_title">Цілі</string>
     <string name="analytics_title">Аналітика</string>
-    <string name="analytics_vs_trailing_avg">vs сер. за %1$s міс. · %2$s</string>
+    <string name="avg_window_label">сер. %1$s міс.</string>
     <string name="net_income_title">Чистий дохід</string>
     <string name="net_worth_title">Чистий капітал</string>
 

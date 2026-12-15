@@ -375,7 +375,7 @@
     <!-- Títulos -->
     <string name="goals_title">Metas</string>
     <string name="analytics_title">Análisis</string>
-    <string name="analytics_vs_trailing_avg">vs prom. %1$sM · %2$s</string>
+    <string name="avg_window_label">prom. %1$sM</string>
     <string name="net_income_title">Ingreso neto</string>
     <string name="net_worth_title">Patrimonio neto</string>
 

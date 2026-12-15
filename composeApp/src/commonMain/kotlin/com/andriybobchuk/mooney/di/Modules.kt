@@ -190,6 +190,7 @@ val sharedModule = module {
     singleOf(::CalculateTaxesUseCase)
     singleOf(::CalculateAnalyticsMetricsUseCase)
     singleOf(::CalculateTrailingAverageUseCase)
+    singleOf(::CalculateWindowAveragesUseCase)
     singleOf(::LoadHistoricalAnalyticsUseCase)
     singleOf(::LoadCategoriesForSheetTypeUseCase)
     singleOf(::CalculateTotalBudgetUseCase)

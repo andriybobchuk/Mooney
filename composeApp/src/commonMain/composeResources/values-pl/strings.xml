@@ -375,7 +375,7 @@
     <!-- Tytuły pasków -->
     <string name="goals_title">Cele</string>
     <string name="analytics_title">Analizy</string>
-    <string name="analytics_vs_trailing_avg">vs śr. %1$s mies. · %2$s</string>
+    <string name="avg_window_label">śr. %1$s mies.</string>
     <string name="net_income_title">Dochód netto</string>
     <string name="net_worth_title">Wartość netto</string>
 

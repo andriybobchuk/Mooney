@@ -71,7 +71,13 @@ fun MonthSelector(
     selectedMonth: MonthKey,
     onMonthSelected: (MonthKey) -> Unit,
     modifier: Modifier = Modifier,
-    monthlyCounts: Map<MonthKey, Int> = emptyMap()
+    monthlyCounts: Map<MonthKey, Int> = emptyMap(),
+    /**
+     * Show the chevron buttons either side of the pill. Off where the
+     * screen already offers month stepping elsewhere (the Expenses
+     * breakdown's tappable bar chart) and the toolbar has no room for them.
+     */
+    showStepperButtons: Boolean = true
 ) {
     val currentMonth = remember { MonthKey.current() }
     // The effective upper bound: today OR the furthest future month with data
@@ -104,12 +110,14 @@ fun MonthSelector(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        MonthStepperButton(
-            onClick = { onMonthSelected(selectedMonth.previousMonth()) },
-            painter = MooneyIcons.ChevronLeftIcon(),
-            contentDescription = stringResource(Res.string.cd_previous_month),
-            enabled = true
-        )
+        if (showStepperButtons) {
+            MonthStepperButton(
+                onClick = { onMonthSelected(selectedMonth.previousMonth()) },
+                painter = MooneyIcons.ChevronLeftIcon(),
+                contentDescription = stringResource(Res.string.cd_previous_month),
+                enabled = true
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -133,12 +141,14 @@ fun MonthSelector(
             )
         }
 
-        MonthStepperButton(
-            onClick = { if (canGoForward) onMonthSelected(selectedMonth.nextMonth()) },
-            painter = MooneyIcons.ChevronRightIcon(),
-            contentDescription = stringResource(Res.string.cd_next_month),
-            enabled = canGoForward
-        )
+        if (showStepperButtons) {
+            MonthStepperButton(
+                onClick = { if (canGoForward) onMonthSelected(selectedMonth.nextMonth()) },
+                painter = MooneyIcons.ChevronRightIcon(),
+                contentDescription = stringResource(Res.string.cd_next_month),
+                enabled = canGoForward
+            )
+        }
     }
 
     if (showSheet) {

@@ -375,7 +375,7 @@
     <!-- Titel -->
     <string name="goals_title">Ziele</string>
     <string name="analytics_title">Analyse</string>
-    <string name="analytics_vs_trailing_avg">vs. Ø %1$s Mon. · %2$s</string>
+    <string name="avg_window_label">Ø %1$s Mon.</string>
     <string name="net_income_title">Nettoeinkommen</string>
     <string name="net_worth_title">Vermögen</string>
 

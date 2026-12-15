@@ -375,7 +375,7 @@
     <!-- العناوين -->
     <string name="goals_title">الأهداف</string>
     <string name="analytics_title">التحليلات</string>
-    <string name="analytics_vs_trailing_avg">مقابل متوسط %1$s شهرًا · %2$s</string>
+    <string name="avg_window_label">متوسط %1$s شهرًا</string>
     <string name="net_income_title">صافي الدخل</string>
     <string name="net_worth_title">صافي الثروة</string>
 

@@ -3,8 +3,6 @@ package com.andriybobchuk.mooney.mooney.domain
 data class AnalyticsMetric(
     val title: String,
     val value: String,
-    /** The unformatted amount behind [value], for the card's comparison bars. */
-    val currentAmount: Double = 0.0,
     val color: Long,
     val isClickable: Boolean = false,
     /**
@@ -28,7 +26,6 @@ data class AnalyticsMetric(
 data class MetricComparison(
     val windowMonths: Int,
     val monthsWithData: Int,
-    val averageAmount: Double,
     val averageFormatted: String,
     val deltaPercent: Double
 )

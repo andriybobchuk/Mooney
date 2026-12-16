@@ -149,14 +149,6 @@ class CalculateAnalyticsMetricsUseCaseTest {
     }
 
     @Test
-    fun `raw amounts are carried for the comparison bars`() {
-        val revenue = run()[0]
-
-        assertEquals(5000.0, revenue.currentAmount, 0.001)
-        assertEquals(listOf(4500.0, 4000.0), revenue.comparisons.map { it.averageAmount })
-    }
-
-    @Test
     fun `no baselines hides the comparison on every metric`() {
         val result = run(baselines = emptyList())
 

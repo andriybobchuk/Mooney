@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -442,12 +443,10 @@ fun CategoryItem(
     showTrendPill: Boolean = true
 ) {
   val rowAlpha = if (isDeselected) 0.4f else 1f
-  // Budget → whole-row background fill. Expense categories with a
-  // monthlyLimit get a horizontal green/amber/red progress rect painted
-  // behind the entire card instead of a dedicated LinearProgressIndicator
-  // under the title. Reads as "this category's spend is this much of its
-  // budget" at a glance and tightens the row vertically. Mirrors the
-  // Assets screen's per-account fill treatment.
+  // Budget → thin green/amber/red progress line along the bottom of the
+  // row. Expense categories with a monthlyLimit show how much of it is
+  // spent without tinting the whole row, so the emoji, title and amount
+  // keep the page's plain background.
   val limit = topCategorySummary.category.monthlyLimit
   val hasBudget = topCategorySummary.category.type == CategoryType.EXPENSE &&
     limit != null && limit > 0.0
@@ -462,31 +461,6 @@ fun CategoryItem(
     fillColor = Color.Transparent
   }
 
-  Box(modifier = Modifier.fillMaxWidth()) {
-    if (hasBudget) {
-      // Mirrors the Assets screen's per-asset Canvas-based tile fill —
-      // two drawRect passes on a single matchParentSize Canvas. The
-      // earlier attempt layered two Boxes with fillMaxWidth(fillRatio)
-      // + matchParentSize but matchParentSize wins over any width
-      // modifier, so the fill always ended up at 100% and looked
-      // uniform. Canvas gives us an exact fillRatio × size.width
-      // without that collision.
-      androidx.compose.foundation.Canvas(
-        modifier = Modifier.matchParentSize()
-      ) {
-        drawRect(
-          color = fillColor.copy(alpha = 0.07f),
-          size = size
-        )
-        drawRect(
-          color = fillColor.copy(alpha = 0.22f),
-          size = androidx.compose.ui.geometry.Size(
-            width = size.width * fillRatio,
-            height = size.height
-          )
-        )
-      }
-    }
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(
         modifier = Modifier
@@ -619,8 +593,36 @@ fun CategoryItem(
             }
         }
     }
+    if (hasBudget) {
+        BudgetProgressLine(
+            ratio = fillRatio,
+            color = fillColor,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 6.dp)
+                .alpha(rowAlpha)
+        )
+    }
   }
-  } // close outer Box with background fill
+}
+
+/** 3dp track with the spent share filled in the budget status colour. */
+@Composable
+private fun BudgetProgressLine(ratio: Float, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(color.copy(alpha = 0.15f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(ratio)
+                .fillMaxHeight()
+                .background(color)
+        )
+    }
 }
 
 /** English plural helper — "1 transaction" vs "N transactions". Pulled as a
@@ -788,14 +790,6 @@ fun EnhancedMetricCard(
                     MetricComparisonFootnote(metric)
                 }
             }
-
-            // Three slim bars — this month in the metric colour, then the
-            // 6M and 12M averages in grey — so the eye compares heights
-            // without reading the footnote.
-            if (metric.comparisons.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(12.dp))
-                MetricComparisonBars(metric)
-            }
         }
     }
 }
@@ -830,32 +824,6 @@ private fun MetricComparisonFootnote(metric: AnalyticsMetric) {
         maxLines = 1
     )
 }
-
-@Composable
-private fun MetricComparisonBars(metric: AnalyticsMetric) {
-    val amounts = listOf(metric.currentAmount) + metric.comparisons.map { it.averageAmount }
-    val maxAmount = amounts.maxOf { kotlin.math.abs(it) }.coerceAtLeast(1.0)
-    val barColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-    Row(
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.height(COMPARISON_BAR_MAX_HEIGHT)
-    ) {
-        amounts.forEachIndexed { index, amount ->
-            val height = (COMPARISON_BAR_MAX_HEIGHT * (kotlin.math.abs(amount) / maxAmount).toFloat())
-                .coerceAtLeast(3.dp)
-            Box(
-                modifier = Modifier
-                    .width(6.dp)
-                    .height(height)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (index == 0) Color(metric.color) else barColor)
-            )
-        }
-    }
-}
-
-private val COMPARISON_BAR_MAX_HEIGHT = 32.dp
 
 /**
  * Dashed "budget" line across the Expenses bar chart. Drawn as an overlay

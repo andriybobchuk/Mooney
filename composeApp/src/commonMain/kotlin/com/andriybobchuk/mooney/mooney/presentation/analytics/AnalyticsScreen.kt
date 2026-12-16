@@ -593,7 +593,7 @@ fun CategoryItem(
             }
         }
     }
-    if (hasBudget) {
+    if (hasBudget && SHOW_CATEGORY_BUDGET_LINE) {
         BudgetProgressLine(
             ratio = fillRatio,
             color = fillColor,
@@ -605,6 +605,13 @@ fun CategoryItem(
     }
   }
 }
+
+/**
+ * Kill switch for the per-row budget progress line. Off for now: the
+ * coloured "spent / limit" subtitle already carries the status, and the
+ * line under every row read as clutter. Flip to true to bring it back.
+ */
+private const val SHOW_CATEGORY_BUDGET_LINE = false
 
 /** 3dp track with the spent share filled in the budget status colour. */
 @Composable

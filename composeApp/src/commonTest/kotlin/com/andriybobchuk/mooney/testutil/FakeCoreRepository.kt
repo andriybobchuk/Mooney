@@ -69,6 +69,7 @@ class FakeCoreRepository : CoreRepository {
         TestFixtures.allCategories.filter { it.parent?.id == parentId }
 
     override fun reloadCategories() { /* no-op in tests */ }
+    override fun observeAllCategories(): Flow<List<Category>> = MutableStateFlow(TestFixtures.allCategories)
 
     override suspend fun trackCategoryUsage(categoryId: String) {
         categoryUsages[categoryId] = (categoryUsages[categoryId] ?: 0) + 1

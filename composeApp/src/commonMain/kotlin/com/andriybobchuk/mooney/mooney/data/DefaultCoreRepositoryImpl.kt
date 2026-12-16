@@ -1,5 +1,6 @@
 package com.andriybobchuk.mooney.mooney.data
 
+import com.andriybobchuk.mooney.core.data.database.CategoryEntity
 import com.andriybobchuk.mooney.core.data.database.AccountDao
 import com.andriybobchuk.mooney.core.data.database.CategoryDao
 import com.andriybobchuk.mooney.core.data.database.CategoryUsageDao
@@ -105,7 +106,7 @@ class DefaultCoreRepositoryImpl(
         val parent = expenseRoot ?: incomeRoot
         return Category(
             id = subcategoryId,
-            title = "Deleted Category",
+            title = "Deleted Category", // allow-hardcoded (internal placeholder for orphaned rows)
             type = parent?.type ?: CategoryType.EXPENSE,
             emoji = "❓",
             parent = parent
@@ -172,6 +173,11 @@ class DefaultCoreRepositoryImpl(
 
     override fun reloadCategories() {
         val entities = runBlocking(Dispatchers.IO) { categoryDao.getAll().first() }
+        cacheCategories(entities)
+    }
+
+    /** Resolves parent links and replaces the synchronous cache in one step. */
+    private fun cacheCategories(entities: List<CategoryEntity>): List<Category> {
         val entitiesById = entities.associateBy { it.id }
 
         fun resolve(entityId: String, visited: Set<String> = emptySet()): Category? {
@@ -181,11 +187,18 @@ class DefaultCoreRepositoryImpl(
             return entity.toDomain(parent)
         }
 
-        cachedCategories = entities.mapNotNull { resolve(it.id) }
-        cachedCategoriesById = cachedCategories.associateBy { it.id }
+        val resolved = entities.mapNotNull { resolve(it.id) }
+        cachedCategories = resolved
+        cachedCategoriesById = resolved.associateBy { it.id }
+        return resolved
     }
 
     override fun getAllCategories(): List<Category> = cachedCategories
+
+    // Also refreshes the synchronous cache on every emission, so a budget
+    // saved on one screen is visible everywhere without a manual reload.
+    override fun observeAllCategories(): Flow<List<Category>> =
+        categoryDao.getAll().map { cacheCategories(it) }
 
     override fun getCategoryById(id: String): Category? = cachedCategoriesById[id]
 

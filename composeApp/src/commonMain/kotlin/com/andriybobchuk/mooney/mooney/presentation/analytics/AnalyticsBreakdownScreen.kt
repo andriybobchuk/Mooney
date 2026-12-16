@@ -53,10 +53,9 @@ fun AnalyticsBreakdownScreen(
     }
 
     // Title = big spent-this-month number (adjusted for user exclusions).
-    // Subtitle is the sheet label ("Expenses") — the month itself now sits
-    // in the selector pill on the right, so it is not repeated here. On
-    // Expenses with budgets set, the month's total budget follows as a
-    // muted label: "Expenses · Budget 15,000 zł".
+    // Subtitle: on Expenses with budgets set, the month's total budget as
+    // a muted "14,120 zł budgeted"; otherwise the sheet label ("Taxes").
+    // The month itself sits in the selector pill on the right.
     val totalForSelectedMonth = state.sheetCategories
         .filter { it.category.id !in state.deselectedCategoryIds }
         .sumOf { it.amount }
@@ -69,8 +68,7 @@ fun AnalyticsBreakdownScreen(
     }
     val budgetTotal = state.expenseBudgetTotal
     val subtitle = if (budgetTotal > 0.0) {
-        "$sheetLabel · ${stringResource(Res.string.analytics_budget_total_label)} " +
-            "${budgetTotal.formatWithCommas()} $currencySymbol"
+        stringResource(Res.string.analytics_budgeted_subtitle, "${budgetTotal.formatWithCommas()} $currencySymbol")
     } else {
         sheetLabel
     }

@@ -23,6 +23,8 @@ interface CoreRepository {
     fun getTopLevelCategories(): List<Category>
     fun getSubcategories(parentId: String): List<Category>
     fun reloadCategories()
+    /** Every category, re-emitted whenever one is added, edited or given a budget. */
+    fun observeAllCategories(): Flow<List<Category>>
     
     // Category Usage
     suspend fun trackCategoryUsage(categoryId: String)

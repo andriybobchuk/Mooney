@@ -3679,13 +3679,15 @@ private fun SuggestWidgetCard(modifier: Modifier = Modifier) {
 /**
  * Spending-vs-monthly-goal line chart. Second page of the Transactions
  * widget pager. Same cumulative-current-month line as
- * [SpendingLineChart], but the dashed reference line is a flat
- * horizontal guideline at the user's set monthly spending goal (stored
- * in [PreferencesKeys.MONTHLY_SPENDING_GOAL]) instead of the rolling
- * 6-month average. Lets the user ask "am I on track for my X/month
- * budget?" at a glance.
+ * [SpendingLineChart], but the dashed reference line paces towards the
+ * month's goal instead of the rolling 6-month average. Lets the user ask
+ * "am I on track for my X/month budget?" at a glance.
  *
- * Tap the pencil button to open an editor sheet that saves the goal.
+ * The goal is the sum of the per-category budgets set on the Expenses
+ * breakdown, when there are any. Only a user with no category budgets
+ * falls back to the manual goal in [PreferencesKeys.MONTHLY_SPENDING_GOAL],
+ * which the pencil button edits; with budgets in place the pencil is
+ * hidden, since the number is now managed per category.
  */
 @Composable
 fun SpendingGoalChart(
@@ -3703,9 +3705,14 @@ fun SpendingGoalChart(
     val todayDay = if (today.year == year && today.monthNumber == month) today.dayOfMonth else null
 
     val dataStore = org.koin.compose.koinInject<androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>>()
-    val goal by dataStore.data
+    val manualGoal by dataStore.data
         .map { it[com.andriybobchuk.mooney.mooney.data.settings.PreferencesKeys.MONTHLY_SPENDING_GOAL] }
         .collectAsStateWithLifecycle(initialValue = null)
+    val observeTotalBudgetUseCase = koinInject<com.andriybobchuk.mooney.mooney.domain.usecase.ObserveTotalBudgetUseCase>()
+    val budgetTotal by remember(observeTotalBudgetUseCase) { observeTotalBudgetUseCase() }
+        .collectAsStateWithLifecycle(initialValue = 0.0)
+    val goalFromBudgets = budgetTotal > 0.0
+    val goal: Double? = if (goalFromBudgets) budgetTotal else manualGoal
 
     var showEditor by remember { mutableStateOf(false) }
     val baseCurrency = com.andriybobchuk.mooney.mooney.data.GlobalConfig.baseCurrency
@@ -3741,10 +3748,11 @@ fun SpendingGoalChart(
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
+                    val goalLabel = stringResource(
+                        if (goalFromBudgets) Res.string.analytics_budget_total_label else Res.string.spending_goal_label
+                    )
                     Text(
-                        text = goal?.let {
-                            "${stringResource(Res.string.spending_goal_label)} · ${it.formatToShortString()} ${baseCurrency.symbol}"
-                        } ?: stringResource(Res.string.spending_goal_label),
+                        text = goal?.let { "$goalLabel · ${it.formatToShortString()} ${baseCurrency.symbol}" } ?: goalLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
@@ -3844,24 +3852,28 @@ fun SpendingGoalChart(
 
         // Edit button pinned to the top-right of the widget. Pencil icon
         // so it reads as "configure this chart" rather than another nav.
-        IconButton(
-            onClick = { showEditor = true },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(32.dp)
-        ) {
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.Outlined.Edit,
-                contentDescription = stringResource(Res.string.spending_goal_edit),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
+        // Only for the manual goal: with category budgets set, the line
+        // is their sum and is edited on the Expenses breakdown.
+        if (!goalFromBudgets) {
+            IconButton(
+                onClick = { showEditor = true },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(32.dp)
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Outlined.Edit,
+                    contentDescription = stringResource(Res.string.spending_goal_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 
     if (showEditor) {
         SpendingGoalEditorSheet(
-            initialValue = goal,
+            initialValue = manualGoal,
             onDismiss = { showEditor = false },
             onSave = { newGoal ->
                 showEditor = false

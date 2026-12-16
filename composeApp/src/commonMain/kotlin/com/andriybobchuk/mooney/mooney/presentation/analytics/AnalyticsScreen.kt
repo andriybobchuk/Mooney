@@ -69,7 +69,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.drawText
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -528,6 +527,21 @@ fun CategoryItem(
                     color = fillColor
                 )
             }
+            // "6M avg 1.2k · 12M avg 1.1k" — the category's own trailing
+            // averages, kept on the left under the budget line so the
+            // month's amount on the right stays the only loud number.
+            if (topCategorySummary.trailingAverages.isNotEmpty()) {
+                val avgTemplate = stringResource(Res.string.avg_window_label)
+                Text(
+                    text = topCategorySummary.trailingAverages.joinToString(" · ") { avg ->
+                        avgTemplate.replace("%1\$s", avg.monthsWithData.toString()) +
+                            " " + avg.amount.formatToShortString()
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    maxLines = 1
+                )
+            }
             if (topCategorySummary.category.isSubCategory()) {
                 Text(
                     topCategorySummary.category.parent?.let { localizedCategoryTitle(it) } ?: "???",
@@ -576,23 +590,6 @@ fun CategoryItem(
                 color = if (topCategorySummary.category.type == CategoryType.INCOME) MaterialTheme.appColors.incomeColor else MaterialTheme.appColors.expenseColor
             )
             
-            // "6M avg 1.2k · 12M avg 1.1k" — the category's own trailing
-            // averages, so a row reads as "this month vs. my usual" without
-            // a pill per window crowding the right column.
-            if (topCategorySummary.trailingAverages.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                val avgTemplate = stringResource(Res.string.avg_window_label)
-                Text(
-                    text = topCategorySummary.trailingAverages.joinToString(" · ") { avg ->
-                        avgTemplate.replace("%1\$s", avg.monthsWithData.toString()) +
-                            " " + avg.amount.formatToShortString()
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    maxLines = 1
-                )
-            }
-
             // Trend pill — hidden on Expenses per user request; MoM delta is
             // often noisy for low-volume categories.
             if (showTrendPill && topCategorySummary.trendPercentage != 0.0) {
@@ -838,9 +835,9 @@ private fun MetricComparisonRow(
 }
 
 /**
- * Dashed "budget" line across the Expenses bar chart, with the amount as a
- * tiny label at its right end. Drawn as an overlay so the bars, labels and
- * scrolling underneath stay exactly as they were.
+ * Dashed "budget" line across the Expenses bar chart. Drawn as an overlay
+ * so the bars, labels and scrolling underneath stay exactly as they were;
+ * the amount itself is in the toolbar subtitle, so the line carries none.
  */
 @Composable
 private fun BudgetReferenceLine(
@@ -850,9 +847,6 @@ private fun BudgetReferenceLine(
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, color = lineColor)
-    val label = budget.formatToShortString()
     androidx.compose.foundation.Canvas(modifier = modifier) {
         // Mirrors the column layout: Row padding 6dp, month label, 6dp gap,
         // then the bar's bottom edge. Bars scale as value / maxVal * 72dp.
@@ -866,14 +860,6 @@ private fun BudgetReferenceLine(
             end = androidx.compose.ui.geometry.Offset(endX, lineY),
             strokeWidth = 1.dp.toPx(),
             pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
-        )
-        val measured = textMeasurer.measure(label, labelStyle)
-        drawText(
-            textLayoutResult = measured,
-            topLeft = androidx.compose.ui.geometry.Offset(
-                x = endX - measured.size.width,
-                y = lineY - measured.size.height - 2.dp.toPx()
-            )
         )
     }
 }

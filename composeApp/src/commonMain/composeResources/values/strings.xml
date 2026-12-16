@@ -907,6 +907,7 @@
     <string name="transaction_budget_over">You've already spent %1$s of your %2$s %3$s budget this month.</string>
     <string name="analytics_expenses_budget">Expenses / Budget</string>
     <string name="analytics_budget_total_label">Budget</string>
+    <string name="analytics_budgeted_subtitle">%1$s budgeted</string>
     <string name="category_set_limit_button">Set a limit</string>
     <string name="clear">Clear</string>
     <string name="asset_detail_primary_note">Primary account · used for defaults</string>

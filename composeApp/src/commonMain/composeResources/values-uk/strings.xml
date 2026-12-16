@@ -865,4 +865,5 @@
     <string name="month_import_error_load">Не вдалося підготувати перегляд.</string>
     <string name="month_import_error_commit">Збереження перервано. Попередній перегляд оновлено за поточними даними застосунку.</string>
     <string name="analytics_budget_total_label">Бюджет</string>
+    <string name="analytics_budgeted_subtitle">Бюджет: %1$s</string>
 </resources>

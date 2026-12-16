@@ -890,4 +890,5 @@
     <string name="month_import_error_load">Nie udało się przygotować podglądu.</string>
     <string name="month_import_error_commit">Zapis został przerwany. Podgląd odświeżono na podstawie aktualnych danych w aplikacji.</string>
     <string name="analytics_budget_total_label">Budżet</string>
+    <string name="analytics_budgeted_subtitle">%1$s zaplanowane</string>
 </resources>

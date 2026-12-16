@@ -15,16 +15,29 @@ class CalculateMonthlyAnalyticsUseCase(
     private val currencyManagerUseCase: CurrencyManagerUseCase
 ) {
 
+    /** Loads the ledger from the repository, then delegates to the list overload. */
     suspend operator fun invoke(
         startDate: LocalDate,
         endDate: LocalDate,
         baseCurrency: Currency
+    ): MonthlyAnalyticsResult =
+        invoke(getTransactionsUseCase().first().filterNotNull(), startDate, endDate, baseCurrency)
+
+    /**
+     * Pure variant for callers that already hold the ledger (the Analytics
+     * pipeline reads it once from the app cache and derives every month
+     * from that single list instead of re-querying the database per month).
+     */
+    operator fun invoke(
+        transactions: List<Transaction>,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        baseCurrency: Currency
     ): MonthlyAnalyticsResult {
-        val allTransactions = getTransactionsUseCase().first()
-        val monthlyTransactions = allTransactions.filterNotNull().filter { 
-            it.date >= startDate && it.date < endDate 
+        val monthlyTransactions = transactions.filter {
+            it.date >= startDate && it.date < endDate
         }
-        
+
         val totalRevenue = calculateTotalRevenue(monthlyTransactions, baseCurrency)
         val totalExpenses = calculateTotalExpenses(monthlyTransactions, baseCurrency)
         val topCategories = calculateTopCategories(monthlyTransactions, totalExpenses, baseCurrency)

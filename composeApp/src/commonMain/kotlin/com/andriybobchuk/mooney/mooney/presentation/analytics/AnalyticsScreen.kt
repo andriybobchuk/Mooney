@@ -138,10 +138,6 @@ fun AnalyticsScreen(
 
     var selectedTimePeriod by remember { mutableStateOf(TimePeriod.SIX_MONTHS) }
 
-    LaunchedEffect(selectedTimePeriod) {
-        if (selectedTimePeriod == TimePeriod.LIFETIME) viewModel.loadLifetimeData()
-    }
-
     // Auto-bump the chart window when the user picks a month outside the
     // currently visible range. We only upgrade (6mo → 1y → Lifetime), never
     // downgrade — the user can always manually pull the period back down via
@@ -1770,7 +1766,7 @@ private fun NetIncomeBarChart(
  * app. Shows the rough layout: trend chart band + 3 metric card placeholders.
  */
 @Composable
-private fun AnalyticsScreenShimmer(modifier: Modifier = Modifier) {
+internal fun AnalyticsScreenShimmer(modifier: Modifier = Modifier) {
     val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "analyticsShimmer")
     val alpha by transition.animateFloat(
         initialValue = 0.35f,

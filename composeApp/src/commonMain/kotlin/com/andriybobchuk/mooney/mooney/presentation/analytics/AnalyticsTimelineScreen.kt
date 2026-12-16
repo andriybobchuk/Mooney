@@ -98,7 +98,6 @@ fun AnalyticsTimelineScreen(
     LockLandscape(enabled = true)
 
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.loadLifetimeData() }
 
     val lifetime = state.lifetimeMetrics
     val data = remember(lifetime, state.historicalMetrics) {

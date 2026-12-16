@@ -37,20 +37,16 @@ fun AnalyticsBreakdownScreen(
     val sheetType = CategorySheetType.valueOf(type)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
+    // One request per sheet type; month changes and ledger edits flow
+    // through the view model's pipeline on their own.
     LaunchedEffect(sheetType) {
         viewModel.loadCategoriesForSheetType(sheetType)
-        // Month selector moved from the toolbar into the bar chart — the
-        // chart therefore needs every captured month, not just the last
-        // 12. Lifetime data is lazy-loaded + cached across the screen's
-        // lifetime so re-entry is instant.
-        viewModel.loadLifetimeData()
     }
-
-    // Reuse the same MonthSelector as the main Analytics screen so the two
-    // surfaces share vocabulary and users don't have to relearn the pattern.
-    LaunchedEffect(state.selectedMonth, sheetType) {
-        viewModel.loadCategoriesForSheetType(sheetType)
-    }
+    // Shimmer until the rows for THIS sheet exist, held long enough to read
+    // as a deliberate loading state rather than a flicker.
+    val showShimmer by com.andriybobchuk.mooney.core.presentation.rememberMinDisplayShimmer(
+        state.isSheetLoading || state.isInitialLoading
+    )
 
     // Title = big spent-this-month number (adjusted for user exclusions).
     // Subtitle: on Expenses with budgets set, the month's total budget as
@@ -124,16 +120,20 @@ fun AnalyticsBreakdownScreen(
             )
         }
     ) { paddingValues ->
-        // Prefer lifetime data when loaded (every historical month ever),
-        // otherwise fall back to the 12-month window while lifetime is
-        // still being computed. Drops empty leading months so the chart
-        // doesn't scroll back through pre-first-transaction history.
-        val chartSource = if (state.lifetimeMetrics.isNotEmpty()) {
-            state.lifetimeMetrics.dropWhile {
-                it.transactionCount == 0 && it.revenue == 0.0 &&
-                    it.operatingCosts == 0.0 && it.taxes == 0.0
-            }
-        } else state.historicalMetrics
+        if (showShimmer) {
+            AnalyticsScreenShimmer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            )
+            return@Scaffold
+        }
+        // Every captured month, minus the empty run before the first
+        // transaction so the chart doesn't scroll back through nothing.
+        val chartSource = state.lifetimeMetrics.dropWhile {
+            it.transactionCount == 0 && it.revenue == 0.0 &&
+                it.operatingCosts == 0.0 && it.taxes == 0.0
+        }
 
         CategoryBreakdownSheet(
             sheetType = sheetType,

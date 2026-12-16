@@ -195,7 +195,6 @@ val sharedModule = module {
     singleOf(::LoadCategoriesForSheetTypeUseCase)
     singleOf(::CalculateTotalBudgetUseCase)
     singleOf(::ObserveTotalBudgetUseCase)
-    singleOf(::GetPreviousMonthTransactionsUseCase)
     singleOf(::ReconcileAccountUseCase)
     singleOf(::ReconcileAccountFromBalanceUseCase)
 

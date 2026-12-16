@@ -77,6 +77,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.andriybobchuk.mooney.app.appColors
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -775,64 +778,84 @@ fun EnhancedMetricCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+
+                // Footnote: "6M avg 11.2k +8% · 12M avg 10.9k +11%" in one
+                // muted line, the delta tinted by what it MEANS (more revenue
+                // green, more expenses red) so the value above stays the only
+                // loud element on the card.
+                if (metric.comparisons.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    MetricComparisonFootnote(metric)
+                }
             }
 
-            // Comparisons, grouped on the right as a tight stack of
-            // "6M avg 11.2k  [+8%]" rows — label and pill on one line so
-            // each delta sits next to the number it was measured against.
-            // The pill tint follows what the delta MEANS, not its sign:
-            // more revenue is green, more expenses is red.
+            // Three slim bars — this month in the metric colour, then the
+            // 6M and 12M averages in grey — so the eye compares heights
+            // without reading the footnote.
             if (metric.comparisons.isNotEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    metric.comparisons.forEach { comparison ->
-                        MetricComparisonRow(comparison = comparison, higherIsBetter = metric.higherIsBetter)
-                    }
-                }
+                Spacer(modifier = Modifier.width(12.dp))
+                MetricComparisonBars(metric)
             }
         }
     }
 }
 
 @Composable
-private fun MetricComparisonRow(
-    comparison: com.andriybobchuk.mooney.mooney.domain.MetricComparison,
-    higherIsBetter: Boolean
-) {
-    val delta = comparison.deltaPercent
-    val isGood = if (higherIsBetter) delta >= 0 else delta <= 0
-    val neutral = kotlin.math.abs(delta) < 0.05
-    val trendColor = when {
-        neutral -> MaterialTheme.colorScheme.onSurfaceVariant
-        isGood -> Color(0xFF16A34A)
-        else -> Color(0xFFDC2626)
+private fun MetricComparisonFootnote(metric: AnalyticsMetric) {
+    val avgTemplate = stringResource(Res.string.avg_window_label)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val text = buildAnnotatedString {
+        metric.comparisons.forEachIndexed { index, comparison ->
+            if (index > 0) append(" · ")
+            append(avgTemplate.replace("%1\$s", comparison.monthsWithData.toString()))
+            append(" ")
+            append(comparison.averageFormatted)
+            append(" ")
+            val delta = comparison.deltaPercent
+            val isGood = if (metric.higherIsBetter) delta >= 0 else delta <= 0
+            val deltaColor = when {
+                kotlin.math.abs(delta) < 0.05 -> muted
+                isGood -> Color(0xFF16A34A)
+                else -> Color(0xFFDC2626)
+            }
+            withStyle(SpanStyle(color = deltaColor, fontWeight = FontWeight.SemiBold)) {
+                append((if (delta > 0) "+" else "") + (kotlin.math.round(delta * 10) / 10).toString() + "%")
+            }
+        }
     }
-    val sign = if (delta > 0) "+" else ""
-    val value = kotlin.math.round(delta * 10) / 10
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringResource(Res.string.avg_window_label, comparison.monthsWithData.toString()) +
-                " " + comparison.averageFormatted,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Box(
-            modifier = Modifier
-                .background(trendColor.copy(alpha = 0.10f), RoundedCornerShape(50))
-                .padding(horizontal = 7.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = "$sign$value%",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = trendColor
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+        color = muted,
+        maxLines = 1
+    )
+}
+
+@Composable
+private fun MetricComparisonBars(metric: AnalyticsMetric) {
+    val amounts = listOf(metric.currentAmount) + metric.comparisons.map { it.averageAmount }
+    val maxAmount = amounts.maxOf { kotlin.math.abs(it) }.coerceAtLeast(1.0)
+    val barColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.height(COMPARISON_BAR_MAX_HEIGHT)
+    ) {
+        amounts.forEachIndexed { index, amount ->
+            val height = (COMPARISON_BAR_MAX_HEIGHT * (kotlin.math.abs(amount) / maxAmount).toFloat())
+                .coerceAtLeast(3.dp)
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .height(height)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (index == 0) Color(metric.color) else barColor)
             )
         }
     }
 }
+
+private val COMPARISON_BAR_MAX_HEIGHT = 32.dp
 
 /**
  * Dashed "budget" line across the Expenses bar chart. Drawn as an overlay

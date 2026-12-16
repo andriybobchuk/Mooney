@@ -94,6 +94,7 @@ class CalculateAnalyticsMetricsUseCase(
             comparisons += MetricComparison(
                 windowMonths = windows[index],
                 monthsWithData = monthCount,
+                averageAmount = average,
                 averageFormatted = "${average.formatToShortString()} ${baseCurrency.symbol}",
                 deltaPercent = ((current - average) / kotlin.math.abs(average)) * 100
             )
@@ -101,6 +102,7 @@ class CalculateAnalyticsMetricsUseCase(
         return AnalyticsMetric(
             title = title,
             value = "${current.formatWithCommas()} ${baseCurrency.symbol}",
+            currentAmount = current,
             color = color,
             isClickable = true,
             comparisons = comparisons,
